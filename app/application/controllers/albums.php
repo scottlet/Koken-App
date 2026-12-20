@@ -44,6 +44,11 @@ class Albums extends Koken_Controller
 
         $sort = $a->_get_site_order('album');
 
+        // Only known columns reach SQL; anything else leaves the default order
+        if (isset($passed_params['order_by']) && !in_array($passed_params['order_by'], array_merge($a->fields, array('manual', 'filename')))) {
+            unset($passed_params['order_by']);
+        }
+
         $params = array_merge(array(
                 'visibility' => 'public',
                 'include_empty' => true,
@@ -204,7 +209,7 @@ class Albums extends Koken_Controller
         $contents = new Album();
         $contents->where_in('id', $ids);
 
-        $sql = $contents->get_sql() . ' ORDER BY FIELD(id, ' . join(',', $ids) . ')';
+        $sql = $contents->get_sql() . ' ORDER BY FIELD(id, ' . join(',', array_map('intval', $ids)) . ')';
         $contents->query($sql);
 
         $next_slot = $album ? $album->left_id + 1 : 1;
@@ -733,6 +738,12 @@ class Albums extends Koken_Controller
         } else {
             $this->error('404', 'Album not found.');
             return;
+        }
+
+        // Only known columns reach SQL; anything else leaves the album's own order
+        $columns = $album->album_type == 2 ? array_merge($album->fields, array('manual')) : array_merge($c->fields, array('manual', 'dimension', 'order', 'cover_id'));
+        if (isset($params['order_by']) && !in_array($params['order_by'], $columns)) {
+            unset($params['order_by']);
         }
 
         $order = explode(' ', $album->sort);

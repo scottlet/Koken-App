@@ -186,6 +186,11 @@ class Users extends Koken_Controller
             'page' => 1,
             'limit' => false
         );
+        // Only known columns reach SQL; anything else leaves the default order
+        if (isset($params['order_by']) && !in_array($params['order_by'], $c->fields)) {
+            unset($params['order_by']);
+        }
+
         $options = array_merge($options, $params);
         if (!is_numeric($options['limit'])) {
             $options['limit'] = false;

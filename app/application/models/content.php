@@ -1614,6 +1614,19 @@ class Content extends Koken
             'independent' => false
         );
 
+        // Only known columns reach SQL; anything else leaves the listing's default
+        if (isset($params['order_by']) && !in_array($params['order_by'], array_merge($this->fields, array('dimension', 'order', 'cover_id')))) {
+            unset($params['order_by']);
+        }
+        foreach (array('after_column', 'before_column') as $column) {
+            if (isset($params[$column]) && !in_array($params[$column], $this->fields)) {
+                unset($params[$column]);
+            }
+        }
+        if (isset($params['search_filter']) && !in_array($params['search_filter'], array_merge($this->fields, array('tags', 'category')))) {
+            unset($params['search_filter']);
+        }
+
         $options = array_merge($options, $params);
 
         if (isset($params['order_by']) && !isset($params['order_direction'])) {
@@ -1754,8 +1767,8 @@ class Content extends Koken
             $this->where('visibility', $options['visibility']);
         }
         if ($id) {
-            $sql_order = "ORDER BY FIELD(id,$id)";
-            $id = explode(',', $id);
+            $id = array_map('intval', explode(',', $id));
+            $sql_order = 'ORDER BY FIELD(id,' . join(',', $id) . ')';
             $this->where_in('id', $id);
         }
 

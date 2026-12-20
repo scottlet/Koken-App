@@ -525,6 +525,11 @@ class Contents extends Koken_Controller
             );
             $options = array_merge($options, $params);
 
+            // Only known columns reach SQL; anything else leaves the context's default order
+            if (isset($options['context_order']) && !in_array($options['context_order'], array_merge($c->fields, array('manual')))) {
+                unset($options['context_order']);
+            }
+
             $original_context = $options['context'];
 
             if ($options['context'] && !in_array($options['context'], array('stream', 'favorites', 'features')) && !str_starts_with($options['context'], 'tag-') && !str_starts_with($options['context'], 'category-')) {

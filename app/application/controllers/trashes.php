@@ -88,7 +88,7 @@ class Trashes extends Koken_Controller
                         $previews = $a->where_in_related('cover', 'id', $params['content'])->distinct()->get_iterated();
 
                         $prefix = preg_replace('/trash$/', '', $t->table);
-                        $this->db->query("DELETE FROM {$prefix}join_albums_covers WHERE cover_id IN(" . join(',', $params['content']) . ")");
+                        $this->db->query("DELETE FROM {$prefix}join_albums_covers WHERE cover_id IN(" . join(',', array_map('intval', $params['content'])) . ")");
 
                         foreach ($previews as $a) {
                             $a->reset_covers();

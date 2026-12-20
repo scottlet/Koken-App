@@ -83,6 +83,14 @@ class Category extends Koken
             'include_empty' => true
         );
 
+        // Only known columns reach SQL; anything else leaves the listing's default
+        if (isset($params['order_by']) && !in_array($params['order_by'], array_merge($this->fields, array('count', 'essay_count')))) {
+            unset($params['order_by']);
+        }
+        if (isset($params['limit_to']) && !in_array(str_replace('essay', 'text', rtrim($params['limit_to'], 's')) . '_count', $this->fields)) {
+            unset($params['limit_to']);
+        }
+
         $options = array_merge($options, $params);
 
         $this->select_func('', array('@content_count', '+', '@text_count',  '+',  '@album_count'), 'total_count');

@@ -435,6 +435,11 @@ Q;
 
         $to_arr_options = array('auth' => $auth);
 
+        // Only known columns reach SQL; anything else leaves the default order
+        if (isset($params['context_order']) && !in_array($params['context_order'], array_merge($this->fields, array('manual')))) {
+            unset($params['context_order']);
+        }
+
         if (!isset($params['context_order'])) {
             $params['context_order'] = 'left_id';
             $params['context_order_direction'] = 'ASC';
@@ -626,6 +631,15 @@ Q;
             'id_not' => false,
             'auth' => false,
         );
+
+        // Only known columns reach SQL; anything else leaves the listing's default
+        if (isset($params['order_by']) && !in_array($params['order_by'], array_merge($this->fields, array('manual')))) {
+            unset($params['order_by']);
+        }
+        if (isset($params['search_filter']) && !in_array($params['search_filter'], array_merge($this->fields, array('tags', 'category')))) {
+            unset($params['search_filter']);
+        }
+
         $options = array_merge($options, $params);
 
         if (isset($params['order_by']) && !isset($params['order_direction'])) {

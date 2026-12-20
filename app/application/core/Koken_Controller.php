@@ -538,6 +538,13 @@ class Koken_Controller extends CI_Controller
                         case 'format':
                             $this->format = $bits[1];
                             break;
+                        case 'order_direction':
+                        case 'context_order_direction':
+                            // Only ASC or DESC reach SQL; anything else leaves the listing's default
+                            if (in_array(strtoupper($bits[1]), array('ASC', 'DESC'))) {
+                                $params[$bits[0]] = strtoupper($bits[1]);
+                            }
+                            break;
                         default:
                             $params[$bits[0]] = $bits[1];
                             break;

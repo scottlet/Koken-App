@@ -183,6 +183,12 @@ class Events extends Koken_Controller
 
         $params = array_merge($defaults, $params);
 
+        // Only a known column reaches SQL; anything else leaves the default
+        $columns = new Content();
+        if (!in_array($params['content_column'], $columns->fields)) {
+            $params['content_column'] = 'published_on';
+        }
+
         if ($params['limit'] && !$params['scope']) {
             $params['limit'] = min($params['limit'], 10);
         } elseif (!$params['scope']) {

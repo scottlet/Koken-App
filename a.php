@@ -36,9 +36,9 @@ if (isset($_GET['path'])) {
 
 $ds = DIRECTORY_SEPARATOR;
 
-// Only /NNN/NNN/<timestamp>/<file> is valid. The file part may not contain a
-// slash or start with a dot, so the path cannot climb out of the albums cache.
-preg_match('/^\/([0-9]{3}\/[0-9]{3})\/[0-9]+\/(?!\.)[^\/\\\\]+$/', (string) $path, $matches);
+// Only /NNN/NNN/<timestamp>/<file>.zip is valid. The file part may not contain
+// a slash or start with a dot, so the path cannot climb out of the albums cache.
+preg_match('/^\/([0-9]{3}\/[0-9]{3})\/[0-9]+\/(?!\.)[^\/\\\\]+\.zip$/', (string) $path, $matches);
 
 if (empty($matches)) {
     // Bad request
@@ -85,6 +85,17 @@ if (
 ) {
     header('HTTP/1.1 403 Forbidden');
     exit;
+}
+
+// An unlisted album is zipped only for its share link, whose download link
+// ends in -<internal id>.zip (koken:album_download). The ID alone is not enough.
+if ($result['album']['visibility']['raw'] === 'unlisted') {
+    $suffix = '-' . ($result['album']['internal_id'] ?? '') . '.zip';
+
+    if (empty($result['album']['internal_id']) || !hash_equals($suffix, substr(basename($path), -strlen($suffix)))) {
+        header('HTTP/1.1 403 Forbidden');
+        exit;
+    }
 }
 
 $visibility_values = array('public', 'unlisted', 'private');

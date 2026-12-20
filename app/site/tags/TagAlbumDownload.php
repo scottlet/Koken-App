@@ -35,6 +35,10 @@
 		\$__album_id = {$token}['album']['id'];
 		\$__album_title = {$token}['album']['title'];
 		\$__album_slug = {$token}['album']['slug'];
+		if ({$token}['album']['visibility']['raw'] === 'unlisted') {
+			// a.php zips an unlisted album only when the name carries its internal id
+			\$__album_slug .= '-' . {$token}['album']['internal_id'];
+		}
 		\$__padded_id = str_pad(\$__album_id, 6, '0', STR_PAD_LEFT);
 		\$__ts = {$token}['album']['modified_on']['timestamp'];
 

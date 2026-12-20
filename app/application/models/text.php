@@ -203,6 +203,11 @@ class Text extends Koken
             'render' => true
         );
 
+        // Only known columns reach SQL; anything else leaves the listing's default
+        if (isset($params['order_by']) && !in_array($params['order_by'], $this->fields)) {
+            unset($params['order_by']);
+        }
+
         $options = array_merge($options, $params);
 
         if (isset($params['order_by']) && !isset($params['order_direction'])) {

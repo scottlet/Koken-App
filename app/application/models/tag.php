@@ -52,6 +52,11 @@ class Tag extends Koken
             'limit' => false
         );
 
+        // Only known columns reach SQL; anything else leaves the listing's default
+        if (isset($params['limit_to']) && !in_array(str_replace('essay', 'text', rtrim($params['limit_to'], 's')) . '_count', $this->fields)) {
+            unset($params['limit_to']);
+        }
+
         $options = array_merge($defaults, $params);
 
         if ($options['order_by'] === 'essay_count') {
@@ -61,7 +66,7 @@ class Tag extends Koken
             if (!isset($params['order_direction'])) {
                 $options['order_direction'] = 'ASC';
             }
-        } elseif (!str_contains($options['order_by'], 'count')) {
+        } elseif (!in_array($options['order_by'], array('count', 'album_count', 'content_count', 'text_count'))) {
             $options['order_by'] = 'count';
         }
 
