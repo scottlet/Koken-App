@@ -1187,6 +1187,12 @@ Q;
 
             $covers = $this->covers;
 
+            // A cover set by hand may not be public: anonymous callers only get public covers
+            $CI =& get_instance();
+            if (empty($CI->auth)) {
+                $covers->where('visibility', 0);
+            }
+
             if (isset($options['before'])) {
                 $covers->where('published_on <=', $options['before']);
                 $data['__cover_hint_before'] = $options['before'];
@@ -1236,6 +1242,9 @@ Q;
                     }
 
                     if (!empty($f_ids)) {
+                        if (empty($CI->auth)) {
+                            $c->where('visibility', 0);
+                        }
                         $c->where_in('id', $f_ids)->get_iterated();
                         foreach ($c as $content) {
                             // TODO: auth needs to be passed in here

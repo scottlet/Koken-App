@@ -471,7 +471,7 @@ class Albums extends Koken_Controller
             }
 
             if ($a->exists()) {
-                if ($a->visibility > 0 && !$this->auth && !$with_token) {
+                if ($a->visibility > 0 && !$this->auth && (!$with_token || $a->visibility > 1)) {
                     if ($a->visibility > 1) {
                         // Private content should 404, leave no trace, etc.
                         $this->error('404', 'Album not found.');
@@ -721,7 +721,7 @@ class Albums extends Koken_Controller
         }
 
         if ($album->exists()) {
-            if ($album->visibility > 0 && !$this->auth && !$with_token) {
+            if ($album->visibility > 0 && !$this->auth && (!$with_token || $album->visibility > 1)) {
                 if ($album->visibility > 1) {
                     // Private content should 404, leave no trace, etc.
                     $this->error('404', 'Album not found.');
@@ -771,6 +771,11 @@ class Albums extends Koken_Controller
             );
 
             if (!isset($params['visibility']) && $with_token) {
+                $params['visibility'] = 'album';
+            }
+
+            // A share link (internal id) never lists private content
+            if ($with_token && !$this->auth && in_array($params['visibility'], array('any', 'private'))) {
                 $params['visibility'] = 'album';
             }
 

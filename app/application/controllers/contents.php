@@ -536,6 +536,12 @@ class Contents extends Koken_Controller
                 }
 
                 $a = new Album();
+
+                if (!$this->auth) {
+                    // Private albums should 404, leave no trace, etc.
+                    $a->where('visibility <', 2);
+                }
+
                 $a->group_start()
                         ->where($context_field, $options['context'])
                         ->or_where('internal_id', $options['context'])
@@ -570,7 +576,7 @@ class Contents extends Koken_Controller
             }
 
             if ($content->exists()) {
-                if (($c->visibility == 1 && !$this->auth && !$with_token) || (!$this->auth && !is_numeric($id) && $c->visibility == 2)) {
+                if (($c->visibility == 1 && !$this->auth && !$with_token) || (!$this->auth && $c->visibility == 2)) {
                     $this->error('403', 'Private content.');
                     return;
                 }

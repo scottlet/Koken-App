@@ -4,7 +4,7 @@
 
 This is a fork of [modufolio/Koken-App](https://github.com/modufolio/Koken-App), itself a fork of [simonspa/koken](https://github.com/simonspa/koken), with a few additions on top. The modufolio repository has since been deleted and simonspa/koken has had no commits since January 2023; both are fully merged here, so this fork is now maintained on its own. Everything below this section is the original README.
 
-**Current release: [1.3.3-sjp.13](https://github.com/scottlet/Koken-App/releases/tag/1.3.3-sjp.13)**, based on upstream Koken 1.3.3. `KOKEN_VERSION` stays at 1.3.3; fork builds are tagged `1.3.3-sjp.N`. Builds 1 to 5 used an `hdr` suffix, from when the fork was only about HDR; the numbering carries on unbroken. When following the setup or update instructions below, download the zip for this fork's tag from https://github.com/scottlet/Koken-App/tags instead of the upstream one.
+**Current release: [1.3.3-sjp.14](https://github.com/scottlet/Koken-App/releases/tag/1.3.3-sjp.14)**, based on upstream Koken 1.3.3. `KOKEN_VERSION` stays at 1.3.3; fork builds are tagged `1.3.3-sjp.N`. Builds 1 to 5 used an `hdr` suffix, from when the fork was only about HDR; the numbering carries on unbroken. When following the setup or update instructions below, download the zip for this fork's tag from https://github.com/scottlet/Koken-App/tags instead of the upstream one.
 
 | Tag | What changed |
 |---|---|
@@ -21,10 +21,11 @@ This is a fork of [modufolio/Koken-App](https://github.com/modufolio/Koken-App),
 | 1.3.3-sjp.11 | HDR renders four to twenty times faster: DCT-scaled decode of the base and the gain map, both resized in parallel, metadata cache moved under `storage/cache`; 2x WebP quality floor lowered to 35 |
 | 1.3.3-sjp.12 | Security fixes: `a.php` no longer serves arbitrary files through `..` paths and refuses to zip private albums; plugin uploads can no longer write outside the plugin's folder. After updating, empty `storage/cache/albums/` so no zip of a private album stays downloadable |
 | 1.3.3-sjp.13 | More security fixes: the installer refuses to run on an installed site (updating copies `install.php` back, which left it open to anyone), the session cookie is no longer unserialized, the site key is checked in constant time, PHP errors are no longer shown to visitors, and phpzip's web-reachable examples are gone |
+| 1.3.3-sjp.14 | Security fixes for anonymous visitors: private photos and albums can no longer be read by numeric id, through `context:`, by a private album's internal id or as an album cover, and the API cache no longer hands application tokens or answers made for a logged-in caller to anyone else. Unlisted share links work as before. After updating, empty `storage/cache/api/` (or use "Clear system caches" in the admin) so no answer cached before the update is served again |
 
 The complete list of changes relative to upstream, with commits and files, is kept in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
 
-The admin shows the fork build beside the version, for example "1.3.3 (sjp.13)", under Settings and in the About panel. It comes from `KOKEN_FORK_VERSION` in `app/application/config/koken.php`, which is bumped with each fork tag, and is also returned as `fork_version` by the `/system` API call.
+The admin shows the fork build beside the version, for example "1.3.3 (sjp.14)", under Settings and in the About panel. It comes from `KOKEN_FORK_VERSION` in `app/application/config/koken.php`, which is bumped with each fork tag, and is also returned as `fork_version` by the `/system` API call.
 
 ### HDR (gain-map) images
 

@@ -189,7 +189,7 @@ class Koken_Controller extends CI_Controller
             if ($auth) {
                 $this->auth = true;
                 list($this->auth_user_id, $this->auth_token, $this->auth_role) = $auth;
-                if (!str_contains($this->cache_path, '/token:') && isset($this->auth_token)) {
+                if (isset($this->auth_token) && !str_contains($this->cache_path, '/token:' . $this->auth_token)) {
                     $this->cache_path .= '/token:' . $this->auth_token;
                 }
             }

@@ -5,6 +5,8 @@ class Auth extends Koken_Controller
     public function __construct()
     {
         $this->auto_authenticate = false;
+        // Actions authenticate themselves, so the cache key has no token: only cache the token exchange
+        $this->caching = array('token');
         parent::__construct();
     }
 
