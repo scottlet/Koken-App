@@ -633,7 +633,7 @@ Q;
         );
 
         // Only known columns reach SQL; anything else leaves the listing's default
-        if (isset($params['order_by']) && !in_array($params['order_by'], array_merge($this->fields, array('manual')))) {
+        if (isset($params['order_by']) && !in_array($params['order_by'], array_merge($this->fields, array('manual', 'featured_order, featured_on')))) {
             unset($params['order_by']);
         }
         if (isset($params['search_filter']) && !in_array($params['search_filter'], array_merge($this->fields, array('tags', 'category')))) {

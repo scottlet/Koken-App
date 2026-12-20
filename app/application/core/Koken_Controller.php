@@ -234,7 +234,8 @@ class Koken_Controller extends CI_Controller
             }
 
             if ($this->purges_cache && ENVIRONMENT === 'production') {
-                Shutter::clear_cache(array('api', 'site'));
+                // albums: a cached zip may hold content this write made non-public
+                Shutter::clear_cache(array('api', 'site', 'albums'));
             }
 
             if (isset($_POST) && isset($_POST['_method'])) {

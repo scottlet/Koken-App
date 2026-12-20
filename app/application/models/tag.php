@@ -58,6 +58,8 @@ class Tag extends Koken
         }
 
         $options = array_merge($defaults, $params);
+        // where_func() adds some strings to SQL unescaped
+        $options['floor'] = (int) $options['floor'];
 
         if ($options['order_by'] === 'essay_count') {
             $options['order_by'] = 'text_count';

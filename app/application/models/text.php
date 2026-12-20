@@ -204,7 +204,7 @@ class Text extends Koken
         );
 
         // Only known columns reach SQL; anything else leaves the listing's default
-        if (isset($params['order_by']) && !in_array($params['order_by'], $this->fields)) {
+        if (isset($params['order_by']) && !in_array($params['order_by'], array_merge($this->fields, array('featured_order, featured_on')))) {
             unset($params['order_by']);
         }
 

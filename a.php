@@ -38,37 +38,12 @@ $ds = DIRECTORY_SEPARATOR;
 
 // Only /NNN/NNN/<timestamp>/<file>.zip is valid. The file part may not contain
 // a slash or start with a dot, so the path cannot climb out of the albums cache.
-preg_match('/^\/([0-9]{3}\/[0-9]{3})\/[0-9]+\/(?!\.)[^\/\\\\]+\.zip$/', (string) $path, $matches);
+preg_match('/^\/([0-9]{3}\/[0-9]{3})\/[0-9]+\/(?!\.)[^\/\\\\]+\.zip\z/', (string) $path, $matches);
 
 if (empty($matches)) {
     // Bad request
     header('HTTP/1.1 403 Forbidden');
     exit;
-}
-
-$albums_cache = realpath($root . '/storage/cache/albums');
-$cached = $albums_cache ? realpath($albums_cache . $path) : false;
-
-// File exists, but rewites not supported
-if ($cached && str_starts_with($cached, $albums_cache . $ds) && is_file($cached)) {
-    $file = $cached;
-
-    header('Content-Description: File Transfer');
-    header('Content-Type: application/octet-stream');
-    header('Content-Disposition: attachment; filename="' . basename($file) . '"');
-    header('Expires: 0');
-    header('Cache-Control: must-revalidate');
-    header('Pragma: public');
-    header('Content-Length: ' . filesize($file));
-
-    $disabled_functions = explode(',', ini_get('disable_functions'));
-
-    if (is_callable('readfile') && !in_array('readfile', $disabled_functions)) {
-        readfile($file);
-        exit;
-    } else {
-        die(file_get_contents($file));
-    }
 }
 
 $id = (int)str_replace('/', '', $matches[1]);
@@ -95,6 +70,31 @@ if ($result['album']['visibility']['raw'] === 'unlisted') {
     if (empty($result['album']['internal_id']) || !hash_equals($suffix, substr(basename($path), -strlen($suffix)))) {
         header('HTTP/1.1 403 Forbidden');
         exit;
+    }
+}
+
+$albums_cache = realpath($root . '/storage/cache/albums');
+$cached = $albums_cache ? realpath($albums_cache . $path) : false;
+
+// File exists, but rewites not supported. Served only once the album checks above pass.
+if ($cached && str_starts_with($cached, $albums_cache . $ds) && is_file($cached)) {
+    $file = $cached;
+
+    header('Content-Description: File Transfer');
+    header('Content-Type: application/octet-stream');
+    header('Content-Disposition: attachment; filename="' . basename($file) . '"');
+    header('Expires: 0');
+    header('Cache-Control: must-revalidate');
+    header('Pragma: public');
+    header('Content-Length: ' . filesize($file));
+
+    $disabled_functions = explode(',', ini_get('disable_functions'));
+
+    if (is_callable('readfile') && !in_array('readfile', $disabled_functions)) {
+        readfile($file);
+        exit;
+    } else {
+        die(file_get_contents($file));
     }
 }
 

@@ -109,11 +109,11 @@ class Trashes extends Koken_Controller
                 case 'delete':
                     $ids = [];
                     foreach ($params['content'] as $id) {
-                        $ids[] = "'content-{$id}'";
+                        $ids[] = "'content-" . (int) $id . "'";
                     }
 
                     foreach ($params['albums'] as $id) {
-                        $ids[] = "'album-{$id}'";
+                        $ids[] = "'album-" . (int) $id . "'";
                     }
 
                     if (!empty($ids)) {

@@ -30,6 +30,14 @@ class Koken extends DataMapper
             $sort = array('published_on', 'desc');
         }
 
+        // The stored order is used in SQL as is, so check it like a requested one.
+        // dimension (content) and filename (album tree) are mapped by the listings.
+        $mapped = array('content' => array('dimension'), 'album' => array('filename'));
+        $columns = array_merge($this->fields, array('manual'), $mapped[$this->model] ?? array());
+        if (!in_array($sort[0], $columns) || (isset($sort[1]) && !in_array(strtoupper($sort[1]), array('ASC', 'DESC')))) {
+            $sort = in_array($type, array('content', 'essay')) ? array('published_on', 'desc') : array('manual', 'asc');
+        }
+
         return array('by' => $sort[0], 'direction' => $sort[1]);
     }
 
