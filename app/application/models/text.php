@@ -442,7 +442,9 @@ class Text extends Koken
             $this->featured_image->get();
         }
 
-        if ($this->featured_image->id && $this->featured_image->deleted == 0) {
+        // Anonymous callers only get a public featured image, as for album covers
+        $CI =& get_instance();
+        if ($this->featured_image->id && $this->featured_image->deleted == 0 && (!empty($CI->auth) || $this->featured_image->visibility == 0)) {
             $data['featured_image'] = $this->featured_image->to_array();
         } elseif (!empty($this->custom_featured_image)) {
             $c = new Content();

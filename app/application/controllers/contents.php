@@ -538,8 +538,12 @@ class Contents extends Koken_Controller
                 $a = new Album();
 
                 if (!$this->auth) {
-                    // Private albums should 404, leave no trace, etc.
-                    $a->where('visibility <', 2);
+                    // Private albums should 404, leave no trace, etc. Unlisted ones only by their internal id
+                    $a->where('visibility <', 2)
+                        ->group_start()
+                            ->where('visibility', 0)
+                            ->or_where('internal_id', $options['context'])
+                        ->group_end();
                 }
 
                 $a->group_start()

@@ -25,7 +25,8 @@ class DDI_Cache extends KokenPlugin implements KokenCache
         }
 
         if (str_starts_with($path, 'api/')) {
-            return $this->base_path . 'api/' . md5($path) . '.cache';
+            // The prefix retires every API entry written before sjp.14, when keys could leak
+            return $this->base_path . 'api/' . md5('sjp14:' . $path) . '.cache';
         }
 
         return $this->base_path . $path;
