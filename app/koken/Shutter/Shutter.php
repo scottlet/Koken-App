@@ -249,7 +249,7 @@ class Shutter
         $compiled = self::get_cache('plugins/compiled.cache');
 
         if (!$compiled && !str_contains($_SERVER['QUERY_STRING'], 'plugins/compile')) {
-            include dirname(__DIR__) . '/Utils/KokenAPI.php';
+            include_once dirname(__DIR__) . '/Utils/KokenAPI.php';
             $api = new KokenAPI();
             $api->get('/plugins/compile');
         }

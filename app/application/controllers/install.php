@@ -6,6 +6,38 @@ class Install extends CI_Controller {
     {
         parent::__construct();
 
+        // The installer has no login of its own, and the update instructions
+        // copy install.php back onto a live site, so it must refuse to run on
+        // an installed Koken rather than rely on install_cleanup deleting it.
+        // Installed means the database config exists and its users table does.
+        // (The encryption key is no signal: any API request writes one.)
+        if ($this->isInstalled()) {
+            header('HTTP/1.1 403 Forbidden');
+            header('Content-type: application/json');
+            die(json_encode(array(
+                'error' => 'Koken is already installed.',
+                'http' => 403
+            )));
+        }
+    }
+
+    private function isInstalled(): bool
+    {
+        $db_config = FCPATH . 'storage/configuration/database.php';
+
+        if (!file_exists($db_config)) {
+            return false;
+        }
+
+        try {
+            $config = require $db_config;
+            $this->load->database();
+            // The table prefix is applied by DataMapper, not by CI's DB layer.
+            return $this->db->table_exists(($config['prefix'] ?? '') . 'users');
+        } catch (Throwable $e) {
+            // No working connection yet, so nothing is installed in it.
+            return false;
+        }
     }
 
     public function getConfig(): array

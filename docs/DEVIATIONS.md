@@ -15,9 +15,15 @@ Conventions:
 
 | Change | Why | Commit | Files |
 |---|---|---|---|
-| `a.php` validates the path (`/NNN/NNN/<timestamp>/<file>`, file part without a slash or leading dot) before anything else, and serves a cached zip only if its `realpath` is inside `storage/cache/albums/` | Unauthenticated arbitrary file read: `a.php?/../../configuration/database.php` returned the database credentials once `storage/cache/albums/` existed, which any album download creates | sjp.12 | `a.php` |
-| `a.php` refuses private albums, and the `koken:album_download` tag no longer offers a link for one | `a.php` fetches the album with the site's own key, so anyone could zip a private album's downloadable items by sequential ID without logging in | sjp.12 | `a.php`, `app/site/tags/TagAlbumDownload.php` |
-| Plugin image uploads reject a `plugin` or `basename` that is not a plain name (`[A-Za-z0-9_-][A-Za-z0-9._-]*`) | Both went into the save path unchecked, so a logged-in user could write image files outside `storage/plugins/<plugin>/storage/` | sjp.12 | `app/application/controllers/contents.php` |
+| `a.php` validates the path (`/NNN/NNN/<timestamp>/<file>`, file part without a slash or leading dot) before anything else, and serves a cached zip only if its `realpath` is inside `storage/cache/albums/` | Unauthenticated arbitrary file read: `a.php?/../../configuration/database.php` returned the database credentials once `storage/cache/albums/` existed, which any album download creates | 4bca7cf (2026-12-20) | `a.php` |
+| `a.php` refuses private albums, and the `koken:album_download` tag no longer offers a link for one | `a.php` fetches the album with the site's own key, so anyone could zip a private album's downloadable items by sequential ID without logging in | 4bca7cf (2026-12-20) | `a.php`, `app/site/tags/TagAlbumDownload.php` |
+| Plugin image uploads reject a `plugin` or `basename` that is not a plain name (`[A-Za-z0-9_-][A-Za-z0-9._-]*`) | Both went into the save path unchecked, so a logged-in user could write image files outside `storage/plugins/<plugin>/storage/` | 4bca7cf (2026-12-20) | `app/application/controllers/contents.php` |
+| Installer refuses to run once Koken is installed (the database config exists and its `users` table does) | The update instructions copy `install.php` back onto a live site, and `install_cleanup` deletes it only after the first install, so `api.php?/install/complete` sat open to anyone after every update. It failed today only because `createSchema()` crashes on the existing tables | sjp.13 | `app/application/controllers/install.php` |
+| Legacy `koken_session` cookie branch removed from `authenticate()` | It passed the cookie straight to `unserialize()` before any login (PHP object injection); nothing has set that cookie since the CI session took over | sjp.13 | `app/application/core/Koken_Controller.php` |
+| The site key is compared with `hash_equals()`, and a token must be a non-empty string before either comparison | `===` leaked timing on the master key; an array token reached the database lookup | sjp.13 | `app/application/core/Koken_Controller.php` |
+| `a.php` and `i.php` no longer turn on `display_errors` | PHP errors, with server paths, were printed to visitors; they still go to the log | sjp.13 | `a.php`, `i.php` |
+| phpzip's bundled examples and tests deleted (`legacy/`, `tests/`, `*.Example*.php`) | The web root is the repo root, so they ran by URL; `RelativePath.Example1.php` echoed POST input unescaped (reflected XSS) and the zip examples read and wrote files. Composer's autoloader never loads them | sjp.13 | `app/application/libraries/phpzip/` |
+| `Shutter::enable()` loads `KokenAPI.php` with `include_once` | With an empty plugin cache (a fresh install, or after clearing `storage/cache/plugins`) `a.php` died on a duplicate class declaration | sjp.13 | `app/koken/Shutter/Shutter.php` |
 
 ## Images
 
@@ -72,3 +78,4 @@ Conventions:
 | 1.3.3-sjp.10 | 2026-11-03 | WebP renditions on request |
 | 1.3.3-sjp.11 | 2026-11-03 | HDR render speed-up; WebP 2x quality floor |
 | 1.3.3-sjp.12 | 2026-12-20 | Security: `a.php` path traversal and private-album zips, plugin upload path |
+| 1.3.3-sjp.13 | 2026-12-20 | Security: installer locked after install, cookie `unserialize` removed, constant-time key check, errors not shown, phpzip examples removed |

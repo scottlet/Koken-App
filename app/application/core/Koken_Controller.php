@@ -283,9 +283,6 @@ class Koken_Controller extends CI_Controller
             if ($token) {
                 $cookie = true;
             }
-        } elseif (isset($_COOKIE['koken_session']) && !$this->strict_cookie_auth) {
-            $cookie = unserialize($_COOKIE['koken_session']);
-            $token = $cookie['token'];
         } elseif ($this->method == 'get' && preg_match("/token:([a-zA-Z0-9]{32})/", $this->uri->uri_string(), $matches)) {
             // TODO: deprecate this in favor of X-KOKEN-TOKEN
             $token = $matches[1];
@@ -295,9 +292,9 @@ class Koken_Controller extends CI_Controller
             $token = $_SERVER['HTTP_X_KOKEN_TOKEN'];
         }
 
-        if ($token && $token ===  $this->config->item('encryption_key')) {
+        if (is_string($token) && $token !== '' && hash_equals((string) $this->config->item('encryption_key'), $token)) {
             return array(null, $token, null);
-        } elseif ($token) {
+        } elseif (is_string($token) && $token !== '') {
             $a = new Application();
             $a->where('token', $token)->limit(1)->get();
 
