@@ -2,9 +2,9 @@
 
 ## About this fork
 
-This is a fork of [modufolio/Koken-App](https://github.com/modufolio/Koken-App) with a few additions on top. Everything below this section is the original README.
+This is a fork of [modufolio/Koken-App](https://github.com/modufolio/Koken-App), itself a fork of [simonspa/koken](https://github.com/simonspa/koken), with a few additions on top. The modufolio repository has since been deleted and simonspa/koken has had no commits since January 2023; both are fully merged here, so this fork is now maintained on its own. Everything below this section is the original README.
 
-**Current release: [1.3.3-sjp.11](https://github.com/scottlet/Koken-App/releases/tag/1.3.3-sjp.11)**, based on upstream Koken 1.3.3. `KOKEN_VERSION` stays at 1.3.3; fork builds are tagged `1.3.3-sjp.N`. Builds 1 to 5 used an `hdr` suffix, from when the fork was only about HDR; the numbering carries on unbroken. When following the setup or update instructions below, download the zip for this fork's tag from https://github.com/scottlet/Koken-App/tags instead of the upstream one.
+**Current release: [1.3.3-sjp.12](https://github.com/scottlet/Koken-App/releases/tag/1.3.3-sjp.12)**, based on upstream Koken 1.3.3. `KOKEN_VERSION` stays at 1.3.3; fork builds are tagged `1.3.3-sjp.N`. Builds 1 to 5 used an `hdr` suffix, from when the fork was only about HDR; the numbering carries on unbroken. When following the setup or update instructions below, download the zip for this fork's tag from https://github.com/scottlet/Koken-App/tags instead of the upstream one.
 
 | Tag | What changed |
 |---|---|
@@ -19,10 +19,11 @@ This is a fork of [modufolio/Koken-App](https://github.com/modufolio/Koken-App) 
 | 1.3.3-sjp.9 | Video posters are the first frame of the video, one file per upload, instead of up to twelve unused frames and a random pick; `tools/regen-video-posters.php` fixes existing videos |
 | 1.3.3-sjp.10 | Any rendition can be requested as WebP by asking for `.webp` instead of the original's extension; the colour profile is kept, HDR presets stay JPEG |
 | 1.3.3-sjp.11 | HDR renders four to twenty times faster: DCT-scaled decode of the base and the gain map, both resized in parallel, metadata cache moved under `storage/cache`; 2x WebP quality floor lowered to 35 |
+| 1.3.3-sjp.12 | Security fixes: `a.php` no longer serves arbitrary files through `..` paths and refuses to zip private albums; plugin uploads can no longer write outside the plugin's folder. After updating, empty `storage/cache/albums/` so no zip of a private album stays downloadable |
 
 The complete list of changes relative to upstream, with commits and files, is kept in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
 
-The admin shows the fork build beside the version, for example "1.3.3 (sjp.11)", under Settings and in the About panel. It comes from `KOKEN_FORK_VERSION` in `app/application/config/koken.php`, which is bumped with each fork tag, and is also returned as `fork_version` by the `/system` API call.
+The admin shows the fork build beside the version, for example "1.3.3 (sjp.12)", under Settings and in the About panel. It comes from `KOKEN_FORK_VERSION` in `app/application/config/koken.php`, which is bumped with each fork tag, and is also returned as `fork_version` by the `/system` API call.
 
 ### HDR (gain-map) images
 

@@ -1,6 +1,6 @@
 # Deviations from upstream Koken
 
-This fork tracks [modufolio/Koken-App](https://github.com/modufolio/Koken-App) (Koken 1.3.3). Every change that is not in upstream is listed here, with the commit that made it and the files it touched, so the fork can be rebased, audited, or explained without digging through history.
+This fork tracks [modufolio/Koken-App](https://github.com/modufolio/Koken-App) (Koken 1.3.3), which forked [simonspa/koken](https://github.com/simonspa/koken). As of 2026-12-20 the modufolio repository is deleted (last commit 3208f56, 2026-04-11) and simonspa/koken has been idle since 2023-01-30; both heads are in this history and no other fork in the network has security fixes we lack, so there is no live upstream to rebase on. "Upstream" below means 3208f56. Every change that is not in upstream is listed here, with the commit that made it and the files it touched, so the fork can be rebased, audited, or explained without digging through history.
 
 **Keep this file current.** Any commit that changes behaviour, schema, config, or tooling relative to upstream gets a row here in the same commit. README-only and version-bump commits do not need a row, but a new fork tag should be added to the release table at the bottom.
 
@@ -10,6 +10,14 @@ Conventions:
 - Fork-only configuration goes in `storage/configuration/user_setup.php` as `define()` constants with a safe default when absent.
 - Upstream files are edited in place rather than overridden, so each row names the files to diff against upstream.
 - A row cannot name the commit that adds it. Put the fork tag it will ship in (for example `sjp.12`) in the Commit column, and swap in the hash in a later commit.
+
+## Security
+
+| Change | Why | Commit | Files |
+|---|---|---|---|
+| `a.php` validates the path (`/NNN/NNN/<timestamp>/<file>`, file part without a slash or leading dot) before anything else, and serves a cached zip only if its `realpath` is inside `storage/cache/albums/` | Unauthenticated arbitrary file read: `a.php?/../../configuration/database.php` returned the database credentials once `storage/cache/albums/` existed, which any album download creates | sjp.12 | `a.php` |
+| `a.php` refuses private albums, and the `koken:album_download` tag no longer offers a link for one | `a.php` fetches the album with the site's own key, so anyone could zip a private album's downloadable items by sequential ID without logging in | sjp.12 | `a.php`, `app/site/tags/TagAlbumDownload.php` |
+| Plugin image uploads reject a `plugin` or `basename` that is not a plain name (`[A-Za-z0-9_-][A-Za-z0-9._-]*`) | Both went into the save path unchecked, so a logged-in user could write image files outside `storage/plugins/<plugin>/storage/` | sjp.12 | `app/application/controllers/contents.php` |
 
 ## Images
 
@@ -63,3 +71,4 @@ Conventions:
 | 1.3.3-sjp.9 | 2026-11-03 | Single-frame video posters, regen tool |
 | 1.3.3-sjp.10 | 2026-11-03 | WebP renditions on request |
 | 1.3.3-sjp.11 | 2026-11-03 | HDR render speed-up; WebP 2x quality floor |
+| 1.3.3-sjp.12 | 2026-12-20 | Security: `a.php` path traversal and private-album zips, plugin upload path |

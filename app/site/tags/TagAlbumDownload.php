@@ -16,7 +16,7 @@
 	\$__download = false;
   \$__visibility_values = array('public', 'unlisted', 'private');
 
-	if (isset({$token}['__loop__']) && isset({$token}['album']) && {$token}['album']['album_type'] !== 'set')
+	if (isset({$token}['__loop__']) && isset({$token}['album']) && {$token}['album']['album_type'] !== 'set' && {$token}['album']['visibility']['raw'] !== 'private')
 	{
 		\$__album_visibility = array_search({$token}['album']['visibility']['raw'], \$__visibility_values);
 

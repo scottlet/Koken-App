@@ -159,6 +159,17 @@ class Contents extends Koken_Controller
                                         DIRECTORY_SEPARATOR;
                                 $internal_id = false;
                             } elseif (isset($_REQUEST['plugin'])) {
+                                // Both go into the save path: allow only plain folder and file
+                                // names, never a separator or a leading dot ("..").
+                                $safe_name = '/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/';
+                                if (
+                                    !is_string($_REQUEST['plugin']) || !preg_match($safe_name, $_REQUEST['plugin']) ||
+                                    !isset($_REQUEST['basename']) || !is_string($_REQUEST['basename']) ||
+                                    !preg_match($safe_name, $_REQUEST['basename'])
+                                ) {
+                                    $this->error('400', 'Invalid plugin or file name.');
+                                    return;
+                                }
                                 $info = pathinfo($_REQUEST['name']);
                                 $path = FCPATH . 'storage' .
                                         DIRECTORY_SEPARATOR . 'plugins' .

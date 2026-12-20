@@ -36,9 +36,22 @@ if (isset($_GET['path'])) {
 
 $ds = DIRECTORY_SEPARATOR;
 
+// Only /NNN/NNN/<timestamp>/<file> is valid. The file part may not contain a
+// slash or start with a dot, so the path cannot climb out of the albums cache.
+preg_match('/^\/([0-9]{3}\/[0-9]{3})\/[0-9]+\/(?!\.)[^\/\\\\]+$/', (string) $path, $matches);
+
+if (empty($matches)) {
+    // Bad request
+    header('HTTP/1.1 403 Forbidden');
+    exit;
+}
+
+$albums_cache = realpath($root . '/storage/cache/albums');
+$cached = $albums_cache ? realpath($albums_cache . $path) : false;
+
 // File exists, but rewites not supported
-if (file_exists($root . '/storage/cache/albums' . $path)) {
-    $file = $root . '/storage/cache/albums' . $path;
+if ($cached && str_starts_with($cached, $albums_cache . $ds) && is_file($cached)) {
+    $file = $cached;
 
     header('Content-Description: File Transfer');
     header('Content-Type: application/octet-stream');
@@ -58,20 +71,18 @@ if (file_exists($root . '/storage/cache/albums' . $path)) {
     }
 }
 
-preg_match('/^\/([0-9]{3}\/[0-9]{3})\/[0-9]+\/.+$/i', $path, $matches);
-
-if (empty($matches)) {
-    // Bad request
-    header('HTTP/1.1 403 Forbidden');
-    exit;
-}
-
 $id = (int)str_replace('/', '', $matches[1]);
 
 $KokenAPI = new KokenAPI;
 $result = $KokenAPI->get('/albums/' . $id . '/content/limit:500');
 
-if (!isset($result['album']) || $result['album']['album_type'] === 'set') {
+// The API call above uses the site's own key and so sees private albums.
+// Never zip one: this endpoint has no login, and album IDs are sequential.
+if (
+    !isset($result['album']) ||
+    $result['album']['album_type'] === 'set' ||
+    $result['album']['visibility']['raw'] === 'private'
+) {
     header('HTTP/1.1 403 Forbidden');
     exit;
 }
