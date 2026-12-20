@@ -20,6 +20,13 @@
 	// Smaller presets stay SDR (using the gain map's built-in SDR fallback).
 	// define('KOKEN_HDR_PRESETS', 'xlarge,huge');
 
+	// Resource limits passed to ImageMagick, including the convert calls of the
+	// HDR path: threads, then the memory and memory-map limits in bytes. The
+	// values shown are the defaults.
+	// define('DARKROOM_MAGICK_THREADS', 1);
+	// define('DARKROOM_MAGICK_MEMORY', 67108864);
+	// define('DARKROOM_MAGICK_MAP', 128217728);
+
 	// By default, Koken makes requests in parallel to improve performance.
 	// On some hosts, this can cause you to exceed your resource allotment.
 	// Uncomment this line and/or lower the number if you are having issues.

@@ -22,13 +22,13 @@ This is a fork of [modufolio/Koken-App](https://github.com/modufolio/Koken-App) 
 
 The complete list of changes relative to upstream, with commits and files, is kept in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
 
-The admin shows the fork build beside the version, for example "1.3.3 (sjp.9)", under Settings and in the About panel. It comes from `KOKEN_FORK_VERSION` in `app/application/config/koken.php`, which is bumped with each fork tag, and is also returned as `fork_version` by the `/system` API call.
+The admin shows the fork build beside the version, for example "1.3.3 (sjp.11)", under Settings and in the About panel. It comes from `KOKEN_FORK_VERSION` in `app/application/config/koken.php`, which is bumped with each fork tag, and is also returned as `fork_version` by the `/system` API call.
 
 ### HDR (gain-map) images
 
-Uploaded JPEGs that carry an ISO 21496-1 / Ultra HDR gain map (iPhone, Pixel, Lightroom exports) are served as HDR at the larger size presets instead of being flattened to SDR when Koken resizes them. Resizing goes through [libultrahdr](https://github.com/google/libultrahdr), which scales the base image and the gain map together and re-muxes them, so the derivative is still a plain `.jpg` and nothing downstream changes. Smaller presets stay SDR using the gain map's built-in fallback.
+Uploaded JPEGs that carry an ISO 21496-1 / Ultra HDR gain map (iPhone, Pixel, Lightroom exports) are served as HDR at the larger size presets instead of being flattened to SDR when Koken resizes them. The base image and the gain map are resized separately with ImageMagick and then re-muxed by `ultrahdr_app` from [libultrahdr](https://github.com/google/libultrahdr), so the derivative is still a plain `.jpg` and nothing downstream changes. Smaller presets stay SDR using the gain map's built-in fallback.
 
-To enable it, install `ultrahdr_app` and set in `storage/configuration/user_setup.php`:
+To enable it, install `ultrahdr_app` (ImageMagick's `convert` is needed too) and set in `storage/configuration/user_setup.php`:
 
 ```php
 define('ULTRAHDR_PATH', '/usr/local/bin/ultrahdr_app');
@@ -38,7 +38,7 @@ define('KOKEN_HDR_PRESETS', 'xlarge,huge');
 
 The original's creation date is carried through the conversion.
 
-Resource limits for the `convert` and `ultrahdr_app` calls come from `DARKROOM_MAGICK_THREADS`, `DARKROOM_MAGICK_MEMORY` and `DARKROOM_MAGICK_MAP` in `user_setup.php` (the same defines the Imagick and ImageMagick libraries use). The gain-map metadata for each original is decoded once and cached in `storage/cache/uhdr/`.
+Resource limits for the `convert` calls come from `DARKROOM_MAGICK_THREADS`, `DARKROOM_MAGICK_MEMORY` and `DARKROOM_MAGICK_MAP` in `user_setup.php` (the same defines the Imagick and ImageMagick libraries use; the defaults are one thread, 64 MB and about 122 MB). The gain-map metadata for each original is decoded once and cached in `storage/cache/uhdr/`, which is created on first use; if that fails the system temp directory is used instead.
 
 ### WebP renditions
 
