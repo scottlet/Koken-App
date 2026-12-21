@@ -20,14 +20,24 @@ class Plugins extends Koken_Controller
 
     public function call()
     {
-        if ($this->auth) {
+        // Only the console's plugin screens call this, with the god session
+        if ($this->auth && $this->auth_role === 'god') {
            [$params, $id] = $this->parse_params(func_get_args());
 
             $p = new Plugin();
-            $p->where('path', $params['plugin'])->get();
+            $p->where('path', isset($params['plugin']) ? $params['plugin'] : '')->get();
 
             if ($p->exists()) {
-                $response = $p->run_plugin_method($params['method'], $this->parse_plugins(), $params);
+                $plugins = $this->parse_plugins();
+                $info = $p->_get_plugin($plugins);
+                $method = isset($params['method']) ? $params['method'] : '';
+                // Koken's own handler plugins (database, key, cache, storage, email) and the methods every
+                // plugin inherits or must implement as a handler are not actions
+                if (!$info || !empty($info['internal']) || !isset($info['php_class_name']) || !$this->_is_plugin_action($info['php_class_name'], $method)) {
+                    $this->error('404', 'Not found');
+                    return;
+                }
+                $response = $p->run_plugin_method($method, $plugins, $params);
                 if (isset($response['error'])) {
                     $this->error($response['error'], $response['message']);
                     return;
@@ -41,6 +51,24 @@ class Plugins extends Koken_Controller
             $this->error('401', 'Not authorized to perform this action.');
             return;
         }
+    }
+
+    // A public method the plugin's own class declares, and not one of KokenPlugin's or a handler interface's
+    public function _is_plugin_action($class_name, $method)
+    {
+        $obj = Shutter::get_php_object($class_name);
+        if (!is_object($obj) || !is_string($method) || $method === '' || !is_callable(array($obj, $method))) {
+            return false;
+        }
+
+        $blocked = [];
+        foreach (array_merge(array('KokenPlugin'), array_values(class_implements($obj))) as $base) {
+            foreach ((new ReflectionClass($base))->getMethods() as $m) {
+                $blocked[] = strtolower($m->getName());
+            }
+        }
+
+        return !in_array(strtolower($method), $blocked, true);
     }
 
     public function js()
@@ -103,6 +131,12 @@ class Plugins extends Koken_Controller
             return;
         }
 
+        // Installing, configuring and removing plugins is the console's job (god session)
+        if ($this->method !== 'get' && $this->auth_role !== 'god') {
+            $this->error('403', 'Forbidden');
+            return;
+        }
+
        [$params, $id] = $this->parse_params(func_get_args());
         $plugins = $this->parse_plugins();
 
@@ -136,6 +170,18 @@ class Plugins extends Koken_Controller
                 break;
 
             case 'post':
+                // Only a plugin folder in storage/plugins, never one of Koken's own handler plugins
+                $installable = false;
+                foreach ($plugins as $plugin) {
+                    if (isset($_POST['path']) && $plugin['path'] === $_POST['path'] && empty($plugin['internal'])) {
+                        $installable = true;
+                    }
+                }
+                if (!$installable) {
+                    $this->error('404', 'Plugin not found.');
+                    return;
+                }
+
                 $p = new Plugin();
                 $p->path = $_POST['path'];
                 $p->setup = $p->run_plugin_method('require_setup', $plugins) === false;

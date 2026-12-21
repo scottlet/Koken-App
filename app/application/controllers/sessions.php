@@ -14,6 +14,15 @@ class Sessions extends Koken_Controller
     {
         if ($this->method == 'get') {
             $auth = $this->authenticate();
+            // Admin sessions expire after 14 days: collect them when an admin session asks, and
+            // treat the caller's own session as gone if it was one of them
+            if ($auth && $auth[2] === 'god') {
+                $this->_gc_sessions();
+                $own = new Application();
+                if (!$own->where('token', $auth[1])->count()) {
+                    $auth = false;
+                }
+            }
             // A caller with no user (the site key, a user-less token) has no session
             if ($auth && !empty($auth[0])) {
                 $user_id = $auth[0];
@@ -42,10 +51,8 @@ class Sessions extends Koken_Controller
                             ->get();
 
                         if ($u->exists() && $u->check_password($this->input->post('password'))) {
-                            // GC old sessions, only on a successful sign-in
-                            $gc = new Application();
-                            $gc->where('role', 'god')->where('created_on <', strtotime('-14 days'))->get();
-                            $gc->delete_all();
+                            // GC old sessions on a successful sign-in
+                            $this->_gc_sessions();
 
                             $u->create_session($this->session, $this->input->post('remember') === 'on');
                         } else {

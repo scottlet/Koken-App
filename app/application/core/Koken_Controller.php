@@ -164,9 +164,11 @@ class Koken_Controller extends CI_Controller
             $this->load->library('session');
         }
 
-        // add_to_history is a helper for the controllers, not an action: it writes a history row
-        if (strtolower($this->router->fetch_method()) === 'add_to_history') {
-            show_404($this->router->fetch_class() . '/add_to_history');
+        // Koken_Controller's own methods (add_to_history, authenticate, check_for_rewrite, ...) are helpers
+        // for the controllers, not actions: add_to_history writes a history row, check_for_rewrite a loopback
+        $routed_method = (string) $this->router->fetch_method();
+        if (method_exists('Koken_Controller', $routed_method)) {
+            show_404($this->router->fetch_class() . '/' . $routed_method);
         }
 
         $this->check_for_rewrite();
@@ -258,6 +260,14 @@ class Koken_Controller extends CI_Controller
         $this->db->simple_query("SET time_zone = '+00:00'");
     }
 
+    // Admin sessions (god applications) expire after 14 days
+    public function _gc_sessions()
+    {
+        $gc = new Application();
+        $gc->where('role', 'god')->where('created_on <', strtotime('-14 days'))->get();
+        $gc->delete_all();
+    }
+
     // True when the caller authenticated with the site key (storage/configuration/key.php)
     public function _is_site_key()
     {
@@ -332,6 +342,7 @@ class Koken_Controller extends CI_Controller
             $u = new User();
             $u->where('remember_me', $remember_token)->get();
             if ($u->exists()) {
+                $this->_gc_sessions();
                 $token = $u->create_session($this->session, true);
                 return array($u->id, $token, 'god');
             }

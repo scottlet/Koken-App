@@ -394,6 +394,16 @@ OUT;
         unset($data['last_migration']);
 
         $data = Shutter::filter('api.settings', array($data));
+
+        // Read tokens and the site key (i.php's call) get only the image and site settings
+        if ($this->auth_role === 'read' || $this->_is_site_key()) {
+            foreach (array_keys($data) as $name) {
+                if (!str_starts_with($name, 'image_') && !str_starts_with($name, 'site_') && $name !== 'retain_image_metadata') {
+                    unset($data[$name]);
+                }
+            }
+        }
+
         $this->set_response_data($data);
     }
 }

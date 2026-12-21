@@ -504,6 +504,11 @@ class Sites extends Koken_Controller
                         }
 
                         if ($item['auto'] === 'profile') {
+                            // The id names a users column: only the profile links the console offers
+                            if (!isset($item['id']) || !in_array($item['id'], array('twitter', 'facebook', 'google', 'public_email'), true)) {
+                                unset($items[$index]);
+                                continue;
+                            }
                             switch ($item['id']) {
                                 case 'twitter':
                                     $item['path'] = 'https://twitter.com/' . $user->twitter;

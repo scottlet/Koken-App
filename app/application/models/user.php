@@ -77,6 +77,13 @@ class User extends DataMapper
             $this->externals = null;
         }
         $exclude = array('password', 'news', 'help', 'focal_point', 'theme');
+        // internal_id resets the password (users/reset_password) and remember_me signs in as the admin:
+        // only an auto-authenticated god session gets them
+        $CI =& get_instance();
+        if (empty($CI->auth) || !isset($CI->auth_role) || $CI->auth_role !== 'god') {
+            $exclude[] = 'internal_id';
+            $exclude[] = 'remember_me';
+        }
         $bools = [];
         list($data, $public_fields) = $this->prepare_for_output($options, $exclude, $bools);
         return $data;

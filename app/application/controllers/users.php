@@ -94,10 +94,9 @@ class Users extends Koken_Controller
                 case 'post':
                 case 'put':
                     if ($this->method == 'put') {
-                        // Updates can only be carried out by the user or an administrator.
-                        // Without an id, get_by_id(null) would load the first user
-                        if (is_null($id) || !is_numeric($id) || ((empty($this->auth_user_id) || $this->auth_user_id != $id) &&
-                            $this->auth_role != 'god' && $this->auth_role != 'admin')) {
+                        // Only the console's god session edits users: an application tied to the user could
+                        // otherwise change its email and password. Without an id, get_by_id(null) would load the first user
+                        if (is_null($id) || !is_numeric($id) || $this->auth_role !== 'god') {
                             $this->error('401', 'Not authorized to perform this action.');
                             return;
                         }
