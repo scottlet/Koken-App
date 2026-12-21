@@ -396,15 +396,12 @@ class Albums extends Koken_Controller
                             $id = explode(',', $id);
                         }
 
-                        $tags = [];
-
                         // Need to loop individually here, otherwise tree can break down
                         foreach ($id as $album_id) {
                             $al = new Album();
                             $al->get_by_id($album_id);
 
                             if ($al->exists()) {
-                                $tags = array_merge($tags, $al->tags);
                                 $this->db->query("DELETE FROM {$prefix}trash WHERE id = 'album-{$al->id}'");
 
                                 if ($al->right_id - $al->left_id > 1) {
@@ -431,7 +428,9 @@ class Albums extends Koken_Controller
                             }
                         }
 
-                        $al->update_set_counts();
+                        if (isset($al)) {
+                            $al->update_set_counts();
+                        }
                     }
                     exit;
                     break;
