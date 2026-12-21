@@ -164,6 +164,11 @@ class Koken_Controller extends CI_Controller
             $this->load->library('session');
         }
 
+        // add_to_history is a helper for the controllers, not an action: it writes a history row
+        if (strtolower($this->router->fetch_method()) === 'add_to_history') {
+            show_404($this->router->fetch_class() . '/add_to_history');
+        }
+
         $this->check_for_rewrite();
         $uri_parts = $this->uri->ruri_to_assoc(1);
         $action = array_shift($uri_parts);
@@ -229,11 +234,14 @@ class Koken_Controller extends CI_Controller
                 }
             }
         } elseif ($this->method !== 'get') {
-            if ($this->auto_authenticate && (!$this->auth || $this->auth_role == 'read')) {
+            // The site key is for Koken's own GET calls to itself; it never writes
+            if ($this->auto_authenticate && (!$this->auth || $this->auth_role == 'read' || $this->_is_site_key())) {
                 $this->error('401', 'Not authorized to perform this action.', true);
             }
 
-            if ($this->purges_cache && ENVIRONMENT === 'production') {
+            // Controllers that authenticate in their actions (auth, users/reset_password) get here
+            // unauthenticated: only an authenticated write purges
+            if ($this->purges_cache && $this->auth && ENVIRONMENT === 'production') {
                 // albums: a cached zip may hold content this write made non-public
                 Shutter::clear_cache(array('api', 'site', 'albums'));
             }
@@ -248,6 +256,13 @@ class Koken_Controller extends CI_Controller
 
         // Force MySQL to UTC
         $this->db->simple_query("SET time_zone = '+00:00'");
+    }
+
+    // True when the caller authenticated with the site key (storage/configuration/key.php)
+    public function _is_site_key()
+    {
+        return $this->auth && is_string($this->auth_token) && $this->auth_token !== ''
+            && hash_equals((string) $this->config->item('encryption_key'), $this->auth_token);
     }
 
     public function redirect($url)

@@ -23,6 +23,13 @@ class Auth extends Koken_Controller
         }
 
         if ($this->method === 'post') {
+            // Only the roles the console offers; god applications come from signing in
+            if (!isset($_POST['role']) || !in_array($_POST['role'], array('read', 'read-write'), true)) {
+                $this->error('400', 'Incorrect role request. Valid values are "read" and "read-write"');
+                return;
+            }
+            // A posted id would rewrite that application instead of creating one
+            unset($_POST['id']);
             $_POST['token'] = koken_rand();
             $a = new Application();
             $a->from_array($_POST, array(), true);
@@ -64,10 +71,12 @@ class Auth extends Koken_Controller
 
         $roles = array('read', 'read-write');
 
-        if (!in_array($_POST['role'], $roles)) {
-            $this->_error(400, "Incorrect role request. Valid values are \"read\" and \"read-write\"", 'html');
+        if (!isset($_POST['role']) || !in_array($_POST['role'], $roles, true)) {
+            $this->error('400', 'Incorrect role request. Valid values are "read" and "read-write"');
+            return;
         }
 
+        unset($_POST['id']);
         $_POST['token'] = koken_rand();
 
         $a = new Application();

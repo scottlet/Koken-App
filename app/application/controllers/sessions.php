@@ -12,16 +12,10 @@ class Sessions extends Koken_Controller
 
     public function index()
     {
-        // GC old sessions
-        if ($this->method !== 'delete') {
-            $gc = new Application();
-            $gc->where('role', 'god')->where('created_on <', strtotime('-14 days'))->get();
-            $gc->delete_all();
-        }
-
         if ($this->method == 'get') {
             $auth = $this->authenticate();
-            if ($auth) {
+            // A caller with no user (the site key, a user-less token) has no session
+            if ($auth && !empty($auth[0])) {
                 $user_id = $auth[0];
                 $u = new User();
                 $u->get_by_id($user_id);
@@ -48,6 +42,11 @@ class Sessions extends Koken_Controller
                             ->get();
 
                         if ($u->exists() && $u->check_password($this->input->post('password'))) {
+                            // GC old sessions, only on a successful sign-in
+                            $gc = new Application();
+                            $gc->where('role', 'god')->where('created_on <', strtotime('-14 days'))->get();
+                            $gc->delete_all();
+
                             $u->create_session($this->session, $this->input->post('remember') === 'on');
                         } else {
                             $this->error('404', 'User not found.');
@@ -61,7 +60,7 @@ class Sessions extends Koken_Controller
                     break;
                 case 'delete':
                     $auth = $this->authenticate();
-                    if (!$auth) {
+                    if (!$auth || empty($auth[0])) {
                         $this->error('401', 'Not authorized to perform this action.');
                         return;
                     }

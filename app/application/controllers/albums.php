@@ -269,6 +269,11 @@ class Albums extends Koken_Controller
                         $a->old_visibility = $a->visibility;
                         $a->current_slug = $a->slug;
                     } elseif (isset($_POST['from_directory'])) {
+                        // Reads a server path / fetches a URL from the server: the console's god session only
+                        if ($this->auth_role !== 'god') {
+                            $this->error('403', 'Forbidden');
+                            return;
+                        }
                         // Cache this to prevent tag spillage from IPTC
                         $tags_cache = $_POST['tags'];
 

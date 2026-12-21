@@ -11,7 +11,12 @@ class Features extends Koken_Controller
     {
        [$params, $id] = $this->parse_params(func_get_args());
 
-        $model = trim($params['model'], 's');
+        $model = isset($params['model']) ? trim($params['model'], 's') : '';
+        // The class comes from the URL: only the three models that can be featured
+        if (!in_array($model, array('content', 'album', 'text'), true)) {
+            $this->error('404', 'Not found');
+            return;
+        }
         $c = new $model();
 
         if ($this->method != 'get') {

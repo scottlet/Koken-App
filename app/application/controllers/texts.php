@@ -10,6 +10,11 @@ class Texts extends Koken_Controller
     public function oembed_preview()
     {
         if (isset($_POST['url'])) {
+            // Fetches a URL from the server: the console's god session only
+            if ($this->auth_role !== 'god') {
+                $this->error('403', 'Forbidden');
+                return;
+            }
             $data = Shutter::get_oembed(urldecode($_POST['url']));
             $this->set_response_data($data);
         }
@@ -148,11 +153,14 @@ class Texts extends Koken_Controller
         }
         // Get entry by id
         else {
+            // The internal id is the draft's preview link: it shows that text in full, but the
+            // request stays anonymous, so neighbours and the rest of the answer are the public view
+            $by_internal_id = false;
             if (!is_null($id)) {
                 if (is_numeric($id)) {
                     $page = $p->get_by_id($id);
                 } else {
-                    $this->auth = $params['auth'] = true;
+                    $by_internal_id = $params['auth'] = true;
                     $page = $p->get_by_internal_id($id);
                 }
             } elseif ($slug) {
@@ -171,7 +179,7 @@ class Texts extends Koken_Controller
 
             if ($page->exists()) {
                 $final = $page->to_array($params);
-                if (!$this->auth && !$final['published']) {
+                if (!$this->auth && !$by_internal_id && !$final['published']) {
                     $this->error('404', 'Not found');
                     return;
                 }
@@ -343,6 +351,11 @@ class Texts extends Koken_Controller
 
             if (isset($_POST['file'])) {
                 if (str_starts_with($_POST['file'], 'http')) {
+                    // Fetches a URL from the server: the console's god session only
+                    if ($this->auth_role !== 'god') {
+                        $this->error('403', 'Forbidden');
+                        return;
+                    }
                     if ($text->custom_featured_image) {
                         delete_files(FCPATH . 'storage' . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'custom' . DIRECTORY_SEPARATOR . str_replace('.', '-', $text->custom_featured_image), true, 1);
                     }

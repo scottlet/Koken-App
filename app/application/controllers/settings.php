@@ -29,6 +29,15 @@ class Settings extends Koken_Controller
             return;
         }
 
+        // Only the console's god session changes settings, and it is checked before anything is written
+        if ($this->method != 'get' && $this->auth_role !== 'god') {
+            $this->error('403', 'Forbidden');
+            return;
+        }
+
+        // A read (i.php's site-key call, a token) computes the defaults below but does not store them
+        $may_write = $this->auth_role === 'god';
+
         $image_processing = new Setting();
         $image_processing->where('name', 'image_processing_library')->get();
         include(FCPATH . 'app' . DIRECTORY_SEPARATOR . 'koken' . DIRECTORY_SEPARATOR . 'DarkroomUtils.php');
@@ -40,7 +49,9 @@ class Settings extends Koken_Controller
                 $top = array_shift($array);
                 $lib = $libs[$top];
                 $image_processing->value = $lib['key'];
-                $image_processing->save();
+                if ($may_write) {
+                    $image_processing->save();
+                }
             }
         } else {
             if (!defined('MAGICK_PATH_FINAL') || (MAGICK_PATH_FINAL === 'convert' || !isset($libs[MAGICK_PATH_FINAL]))) {
@@ -52,14 +63,16 @@ class Settings extends Koken_Controller
 
             $image_processing->name = 'image_processing_library';
             $image_processing->value = $lib['key'];
-            $image_processing->save();
+            if ($may_write) {
+                $image_processing->save();
+            }
         }
 
         $last_check = new Setting();
         $last_check->where('name', 'last_migration');
         $last_check_count = $last_check->count();
 
-        if ($last_check_count > 1) {
+        if ($may_write && $last_check_count > 1) {
             $last_check->where('name', 'last_migration')->order_by('value ASC')->limit($last_check_count-1)->get();
             $last_check->delete_all();
         }
@@ -88,6 +101,9 @@ class Settings extends Koken_Controller
             $data[ $setting->name ] = $value;
         }
 
+        // The library chosen above, whether or not it was stored
+        $data['image_processing_library'] = $image_processing->value;
+
         if (!isset($data['uploading_publish_on_captured_date'])) {
             $data['uploading_publish_on_captured_date'] = false;
         }
@@ -106,11 +122,6 @@ class Settings extends Koken_Controller
         $data[ 'enable_site_cache' ] = !file_exists($disable_cache_file);
 
         if ($this->method != 'get') {
-            if ($this->auth_role !== 'god') {
-                $this->error('403', 'Forbidden');
-                return;
-            }
-
             if (isset($_POST['signin_bg'])) {
                 $c = new Content();
                 $c->get_by_id($_POST['signin_bg']);

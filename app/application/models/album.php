@@ -642,6 +642,12 @@ Q;
 
         $options = array_merge($options, $params);
 
+        // Trashed albums are for authenticated callers; anonymous trash:1 gets the normal listing
+        $CI =& get_instance();
+        if (empty($CI->auth)) {
+            $options['trash'] = false;
+        }
+
         if (isset($params['order_by']) && !isset($params['order_direction'])) {
             $options['order_direction'] = in_array($params['order_by'], array('created_on', 'modified_on', 'published_on', 'total_count', 'image_count', 'video_count')) ? 'DESC' : 'ASC';
         }

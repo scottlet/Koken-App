@@ -278,6 +278,11 @@ class Contents extends Koken_Controller
                         $from['internal_id'] = $internal_id;
                         $from['file_modified_on'] = time();
                     } elseif (isset($_POST['localfile'])) {
+                        // Reads a server path / fetches a URL from the server: the console's god session only
+                        if ($this->auth_role !== 'god') {
+                            $this->error('403', 'Forbidden');
+                            return;
+                        }
                         $filename = basename($_REQUEST['localfile']);
                         $localfile_ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
                         if (!Content::is_allowed_extension($localfile_ext)) {
@@ -301,6 +306,11 @@ class Contents extends Koken_Controller
                         $from['internal_id'] = $internal_id;
                         $from['file_modified_on'] = time();
                     } elseif (isset($_POST['from_url'])) {
+                        // Reads a server path / fetches a URL from the server: the console's god session only
+                        if ($this->auth_role !== 'god') {
+                            $this->error('403', 'Forbidden');
+                            return;
+                        }
                         $filename = basename(strtok($_POST['from_url'], '?'));
                         $url_ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
                         if (!Content::is_allowed_extension($url_ext)) {

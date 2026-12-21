@@ -152,6 +152,12 @@ class Sites extends Koken_Controller
 
     public function set_order()
     {
+        // The console sends this as a PUT, which the constructor checks; a GET must not write
+        if ($this->method === 'get') {
+            $this->error('401', 'Not authorized to perform this action.');
+            return;
+        }
+
         $url = new Url();
         $current = $url->order_by('id DESC')->limit(1)->get();
 
@@ -188,6 +194,12 @@ class Sites extends Koken_Controller
         $user->get();
 
         if (isset($params['preview'])) {
+            // Only an installed theme's folder name reaches the file path
+            $installed = new Theme();
+            if (!array_key_exists($params['preview'], $installed->read(true))) {
+                $this->error('404', 'Theme not found.');
+                return;
+            }
             $theme_root = $template_path . $params['preview'] . $ds;
             $template_info = json_decode(file_get_contents($theme_root . 'info.json'), true);
             if (!$template_info) {

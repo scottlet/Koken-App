@@ -10,6 +10,11 @@ class Themes extends Koken_Controller
 
     public function index()
     {
+        if (!$this->auth) {
+            $this->error('401', 'Not authorized to perform this action.');
+            return;
+        }
+
        [$params, $id] = $this->parse_params(func_get_args());
 
         $t = new Theme();

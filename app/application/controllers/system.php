@@ -9,8 +9,8 @@ class System extends Koken_Controller
 
     public function clear_caches()
     {
-        $this->authenticate();
-        if (!$this->auth) {
+        // Rewrites .htaccess, recompiles plugins and repairs the album tree: the console's god session only
+        if (!$this->auth || $this->auth_role !== 'god') {
             $this->error('403', 'Access forbidden');
             return;
         }
@@ -116,7 +116,8 @@ class System extends Koken_Controller
             'server_software' => $_SERVER['SERVER_SOFTWARE'] ?? 'Unknown',
         ];
 
-        if ($auth !== false) {
+        // The server environment is for the console and write tokens, not read tokens or the site key
+        if ($auth !== false && $auth[2] !== 'read' && !$this->_is_site_key()) {
             $data = array_merge($data, $authData);
         }
 

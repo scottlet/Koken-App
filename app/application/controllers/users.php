@@ -53,6 +53,11 @@ class Users extends Koken_Controller
     public function verify_password()
     {
         if ($this->method === 'post') {
+            // get_by_id(null) would load the first user: a caller with no user has no password
+            if (empty($this->auth_user_id)) {
+                $this->error('401', 'Not authorized to perform this action.');
+                return;
+            }
             $u = new User();
             $u->get_by_id($this->auth_user_id);
 
@@ -89,9 +94,10 @@ class Users extends Koken_Controller
                 case 'post':
                 case 'put':
                     if ($this->method == 'put') {
-                        // Updates can only be carried out by the user or an administrator
-                        if ($this->auth_user_id != $id &&
-                            $this->auth_role != 'god' && $this->auth_role != 'admin') {
+                        // Updates can only be carried out by the user or an administrator.
+                        // Without an id, get_by_id(null) would load the first user
+                        if (is_null($id) || !is_numeric($id) || ((empty($this->auth_user_id) || $this->auth_user_id != $id) &&
+                            $this->auth_role != 'god' && $this->auth_role != 'admin')) {
                             $this->error('401', 'Not authorized to perform this action.');
                             return;
                         }
@@ -100,12 +106,18 @@ class Users extends Koken_Controller
                             $this->error('404', "User with ID: $id not found.");
                             return;
                         }
-                    } elseif (is_null($id)) {
-                        // Only admins can create users
+                    } else {
+                        // Only admins can create users, with or without an id in the path
                         if ($this->auth_role != 'god' && $this->auth_role != 'admin') {
                             $this->error('401', 'Not authorized to perform this action.');
                             return;
                         }
+                    }
+                    // A posted id would make from_array save over that user instead
+                    if (is_object($_POST)) {
+                        unset($_POST->id);
+                    } else {
+                        unset($_POST['id']);
                     }
                     $u->from_array($_POST, array(), true);
                     $this->redirect("/users/$u->id");

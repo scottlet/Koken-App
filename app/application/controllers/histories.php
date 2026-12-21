@@ -13,6 +13,11 @@ class Histories extends Koken_Controller
 
     public function index()
     {
+        if (!$this->auth) {
+            $this->error('401', 'Not authorized to perform this action.');
+            return;
+        }
+
         $h = new History();
         $events = $h->include_related('user')->order_by('id DESC')->get_iterated();
         foreach ($events as $e) {

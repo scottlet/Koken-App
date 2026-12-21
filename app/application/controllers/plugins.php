@@ -9,6 +9,11 @@ class Plugins extends Koken_Controller
 
     public function compile()
     {
+        // Shutter::enable calls this with the site key when the compiled cache is missing; the console's god session may too
+        if (!$this->_is_site_key() && !($this->auth && $this->auth_role === 'god')) {
+            $this->error('401', 'Not authorized to perform this action.');
+            return;
+        }
         $this->_compile_plugins();
         exit;
     }
@@ -92,7 +97,8 @@ class Plugins extends Koken_Controller
 
     public function index()
     {
-        if (!$this->auth) {
+        // Plugin data holds plugin settings: not for read tokens or the site key
+        if (!$this->auth || $this->auth_role == 'read' || $this->_is_site_key()) {
             $this->error('401', 'Not authorized to perform this action.');
             return;
         }

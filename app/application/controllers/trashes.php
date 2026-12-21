@@ -9,6 +9,11 @@ class Trashes extends Koken_Controller
 
     public function index()
     {
+        if (!$this->auth) {
+            $this->error('401', 'Not authorized to perform this action.');
+            return;
+        }
+
         // TODO: Make sure user is admin over content they trash
        [$params, $id] = $this->parse_params(func_get_args());
 
