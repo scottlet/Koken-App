@@ -80,17 +80,6 @@ class Texts extends Koken_Controller
                         $arr['draft'] = $raw_input_data['draft'];
                     }
 
-                    // [koken_oembed] makes the server fetch its URL whenever the text is rendered:
-                    // only the console's god session may store it
-                    if ($this->auth_role !== 'god') {
-                        foreach ($arr as $value) {
-                            if (is_string($value) && str_contains($value, '[koken_oembed')) {
-                                $this->error('403', 'Forbidden');
-                                return;
-                            }
-                        }
-                    }
-
                     // Little hack here to make sure content validation is always run
                     // (newline gets stripped in text->_format_content)
                     if (isset($arr['content'])) {
@@ -100,7 +89,8 @@ class Texts extends Koken_Controller
                     try {
                         $t->from_array($arr, array(), true);
                     } catch (Exception $e) {
-                        $this->error('400', $e->getMessage());
+                        // Text::_format_content refuses a stored [koken_oembed] with code 403
+                        $this->error($e->getCode() === 403 ? '403' : '400', $e->getMessage());
                         return;
                     }
 

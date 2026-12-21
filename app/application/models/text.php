@@ -59,6 +59,17 @@ class Text extends Koken
     public function _format_content($field)
     {
         $this->{$field} = rawurldecode(trim($this->{$field}));
+
+        // [koken_oembed] makes the server fetch its URL whenever the text is rendered, so only
+        // the console's god session may store it. Checked here, on the decoded value that is
+        // stored (content is also copied to draft below), so no other decoding path can add it
+        if (is_string($this->{$field}) && str_contains($this->{$field}, '[koken_oembed')) {
+            $CI =& get_instance();
+            if (!isset($CI->auth_role) || $CI->auth_role !== 'god') {
+                throw new Exception('Forbidden', 403);
+            }
+        }
+
         if ($field === 'content') {
             $this->draft = $this->content;
         }
