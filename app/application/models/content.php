@@ -562,11 +562,16 @@ class Content extends Koken
 
         $this->clear_cache();
 
+        // Built while the files still exist: a video's presets come from its poster
+        $data = $this->to_array(array('auth' => true));
+
         if (empty($this->storage_url)) {
             $original = $this->path_to_original();
             $info = pathinfo($original);
             $mid = preg_replace('/\.' . $info['extension'] . '$/', '.1600.' . $info['extension'], $original);
-            unlink($original);
+            if (file_exists($original)) {
+                unlink($original);
+            }
             if (file_exists($mid)) {
                 unlink($mid);
             }
@@ -585,7 +590,7 @@ class Content extends Koken
             }
         }
 
-        Shutter::hook('content.delete', $this->to_array(array('auth' => true)));
+        Shutter::hook('content.delete', $data);
 
         $s = new Slug();
         $this->db->query("DELETE FROM {$s->table} WHERE id = " . $this->db->escape("content.{$this->slug}"));
@@ -664,18 +669,28 @@ class Content extends Koken
         return $captured_on;
     }
 
+    // Size of a video's poster image, or false if it has none or the file is missing
+    private function _poster_size()
+    {
+        if (empty($this->lg_preview)) {
+            return false;
+        }
+
+        $array = explode(':', $this->lg_preview);
+        $size = @getimagesize($this->path_to_original() . '_previews' . DIRECTORY_SEPARATOR . $array[0]);
+
+        return $size && $size[0] && $size[1] ? $size : false;
+    }
+
     public function compute_cache_size($w, $h, $square = false)
     {
         if ($this->file_type > 0) {
-            if (empty($this->lg_preview)) {
+            $size = $this->_poster_size();
+            if (!$size) {
                 return false;
-            } else {
-                $array = explode(':', $this->lg_preview);
-                $preview_file = array_shift($array);
-                $preview_path = $this->path_to_original() . '_previews' . DIRECTORY_SEPARATOR . $preview_file;
-                list($original_width, $original_height) = getimagesize($preview_path);
-                $original_aspect = $original_width/$original_height;
             }
+            list($original_width, $original_height) = $size;
+            $original_aspect = $original_width/$original_height;
         } else {
             $original_width = $this->width;
             $original_height = $this->height;
@@ -790,7 +805,10 @@ class Content extends Koken
 
         $koken_url_info = $this->config->item('koken_url_info');
 
-        if ($this->file_type != 0 && !empty($this->lg_preview)) {
+        // A video whose poster file is missing is answered like one that never had a poster
+        $has_poster = $this->file_type != 0 && $this->_poster_size();
+
+        if ($has_poster) {
             $array = explode(':', $this->lg_preview);
             $preview_file = array_shift($array);
         }
@@ -874,7 +892,7 @@ class Content extends Koken
         if (!isset($options['include_presets']) || $options['include_presets']) {
             include_once(FCPATH . 'app' . DIRECTORY_SEPARATOR . 'koken' . DIRECTORY_SEPARATOR . 'DarkroomUtils.php');
 
-            if ($this->file_type > 0 && empty($this->lg_preview)) {
+            if ($this->file_type > 0 && !$has_poster) {
                 $prefix = $koken_url_info->base . 'admin/images/no-thumb,';
                 $data['cache_path'] = array(
                     'prefix' => $prefix,
