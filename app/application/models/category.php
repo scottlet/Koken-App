@@ -152,7 +152,7 @@ class Category extends Koken
 
     public function _slug($field)
     {
-        if (!empty($this->slug) && $this->slug !== '__generate__') {
+        if ($this->_keep_slug()) {
             return true;
         }
 

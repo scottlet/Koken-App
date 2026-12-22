@@ -9,7 +9,7 @@ class Settings extends Koken_Controller
 
     public function test_email()
     {
-        if (!$this->auth) {
+        if ($this->method !== 'post' || $this->auth_role !== 'god') {
             $this->error('403', 'Forbidden');
             return;
         }
@@ -372,10 +372,12 @@ OUT;
         $data['migrations'] = [];
 
         if (!isset($data['last_migration'])) {
-            $migration_setting = new Setting();
-            $migration_setting->name = 'last_migration';
-            $migration_setting->value = '26';
-            $migration_setting->save();
+            if ($may_write) {
+                $migration_setting = new Setting();
+                $migration_setting->name = 'last_migration';
+                $migration_setting->value = '26';
+                $migration_setting->save();
+            }
             $data['last_migration'] = '26';
         }
 

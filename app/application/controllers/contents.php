@@ -338,6 +338,21 @@ class Contents extends Koken_Controller
                         return;
                     }
 
+                    // Don't allow these fields to be saved generically: Koken sets them from the upload
+                    // (added back from $from below) or maintains them itself
+                    $private = array(
+                        'id', 'internal_id', 'filename', 'old_slug', 'deleted', 'file_type', 'filesize', 'width', 'height',
+                        'aspect_ratio', 'duration', 'lg_preview', 'has_exif', 'has_iptc', 'file_modified_on', 'modified_on',
+                        'featured_order', 'favorite_order'
+                    );
+                    if ($this->auth_role !== 'god') {
+                        // The server fetches these; storage plugins set them through their hooks
+                        array_push($private, 'storage_url', 'storage_url_midsize');
+                    }
+                    foreach ($private as $p) {
+                        unset($_POST[$p]);
+                    }
+
                     if (isset($from)) {
                         $from = array_merge($_POST, $from);
                     } else {
@@ -536,7 +551,7 @@ class Contents extends Koken_Controller
             $options = array_merge($options, $params);
 
             // Only known columns reach SQL; anything else leaves the context's default order
-            if (isset($options['context_order']) && !in_array($options['context_order'], array_merge($c->fields, array('manual')))) {
+            if (isset($options['context_order']) && !in_array($options['context_order'], $c->_request_columns(array('manual')))) {
                 unset($options['context_order']);
             }
 
@@ -637,7 +652,11 @@ class Contents extends Koken_Controller
 
                     if (!in_array($original_context, array('stream', 'favorites', 'features')) && !str_starts_with($original_context, 'tag-') && !str_starts_with($original_context, 'category-')) {
                         if (!isset($options['context_order'])) {
-                            list($options['context_order'], $options['context_order_direction']) = explode(' ', $a->sort);
+                            list($options['context_order'], $options['context_order_direction']) = $a->_get_sort();
+                            if ($options['context_order'] === 'dimension') {
+                                // Not a column, so there is no neighbour query for it
+                                list($options['context_order'], $options['context_order_direction']) = array('manual', 'ASC');
+                            }
                         }
 
                         $final['context']['album'] = $a->to_array(array('auth' => $this->auth || $options['context'] === $a->internal_id));
@@ -854,6 +873,10 @@ class Contents extends Koken_Controller
             }
         } elseif (isset($params['custom'])) {
             $final = $c->to_array_custom($params['custom']);
+            if (!$final) {
+                $this->error('404', 'Not found');
+                return;
+            }
         } else {
             $c->where('deleted', 0);
             $params['auth'] = $this->auth;

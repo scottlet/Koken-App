@@ -11,7 +11,7 @@
 
         $c = new Text();
         foreach ($c->where('page_type', 0)->select('slug')->get_iterated() as $content) {
-            $slugs[] = "('essay." . $content->slug . "')";
+            $slugs[] = "(" . $this->db->escape("essay.{$content->slug}") . ")";
         }
 
         $slugs = implode(', ', $slugs);

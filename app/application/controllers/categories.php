@@ -31,7 +31,7 @@ class Categories extends Koken_Controller
                     }
 
                     // Don't allow these fields to be saved generically
-                    $private = array('album_count', 'content_count', 'text_count');
+                    $private = array('id', 'album_count', 'content_count', 'text_count');
                     foreach ($private as $p) {
                         unset($_POST[$p]);
                     }
@@ -54,7 +54,7 @@ class Categories extends Koken_Controller
 
                             if ($category->exists()) {
                                 $s = new Slug();
-                                $this->db->query("DELETE FROM {$s->table} WHERE id = 'category.{$category->slug}'");
+                                $this->db->query("DELETE FROM {$s->table} WHERE id = " . $this->db->escape("category.{$category->slug}"));
 
                                 if (!$category->delete()) {
                                     // TODO: More info
@@ -74,7 +74,7 @@ class Categories extends Koken_Controller
                             foreach ($cats as $c) {
                                 if ($c->exists()) {
                                     $s = new Slug();
-                                    $this->db->query("DELETE FROM {$s->table} WHERE id = 'category.{$c->slug}'");
+                                    $this->db->query("DELETE FROM {$s->table} WHERE id = " . $this->db->escape("category.{$c->slug}"));
                                     $c->delete();
                                 }
                             }

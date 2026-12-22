@@ -245,7 +245,12 @@ class Koken_Controller extends CI_Controller
             // unauthenticated: only an authenticated write purges
             if ($this->purges_cache && $this->auth && ENVIRONMENT === 'production') {
                 // albums: a cached zip may hold content this write made non-public
-                Shutter::clear_cache(array('api', 'site', 'albums'));
+                // Again when the request ends, for an answer cached while the write was under way
+                $purge = function () {
+                    Shutter::clear_cache(array('api', 'site', 'albums'));
+                };
+                $purge();
+                register_shutdown_function($purge);
             }
 
             if (isset($_POST) && isset($_POST['_method'])) {
@@ -332,7 +337,10 @@ class Koken_Controller extends CI_Controller
                     }
                 } else {
                     if ($a->single_use) {
+                        // delete() empties the object
+                        $auth = array($a->user_id, $token, $a->role);
                         $a->delete();
+                        return $auth;
                     }
                 }
                 return array($a->user_id, $token, $a->role);

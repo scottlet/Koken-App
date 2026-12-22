@@ -69,6 +69,11 @@ class Texts extends Koken_Controller
                         }
                     }
 
+                    // Don't allow these fields to be saved generically
+                    foreach (array('id', 'internal_id', 'old_slug', 'modified_on', 'featured_order') as $p) {
+                        unset($_POST[$p]);
+                    }
+
                     $arr = $_POST;
 
                     global $raw_input_data;
@@ -130,7 +135,7 @@ class Texts extends Koken_Controller
 
                                 $s = new Slug();
                                 $prefix = $text->page_type == 0 ? 'essay' : 'page';
-                                $this->db->query("DELETE FROM {$s->table} WHERE id = '$prefix.{$text->slug}'");
+                                $this->db->query("DELETE FROM {$s->table} WHERE id = " . $this->db->escape("$prefix.{$text->slug}"));
 
                                 Shutter::hook('text.delete', $text->to_array(array('auth' => true)));
 

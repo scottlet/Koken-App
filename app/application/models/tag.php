@@ -74,7 +74,7 @@ class Tag extends Koken
 
         if ($options['limit_to']) {
             $count_col = str_replace('essay', 'text', rtrim($options['limit_to'], 's')) . '_count';
-            if (!in_array($options['order_by'], array('last_used', 'name'))) {
+            if ($options['order_by'] !== 'name') {
                 $options['order_by'] = $count_col;
             }
 

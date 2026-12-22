@@ -11,7 +11,7 @@
 
         $c = new Category();
         foreach ($c->select('slug')->get_iterated() as $content) {
-            $slugs[] = "('category." . $content->slug . "')";
+            $slugs[] = "(" . $this->db->escape("category.{$content->slug}") . ")";
         }
 
         $slugs = implode(', ', $slugs);

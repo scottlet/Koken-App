@@ -2,6 +2,15 @@
 
 class Koken extends DataMapper
 {
+    // Columns a request may sort or filter on. A sort or a filter reveals a value even when the
+    // answer leaves it out, so columns that anonymous callers do not get to see are not offered
+    // to anyone; the console uses none of them
+    public function _request_columns($extra = array())
+    {
+        $hidden = array('internal_id', 'storage_url', 'storage_url_midsize', 'old_slug', 'draft', 'draft_title');
+        return array_merge(array_diff($this->fields, $hidden), $extra);
+    }
+
     public function _get_site_order($type)
     {
         $url = new Url();
@@ -33,7 +42,7 @@ class Koken extends DataMapper
         // The stored order is used in SQL as is, so check it like a requested one.
         // dimension (content) and filename (album tree) are mapped by the listings.
         $mapped = array('content' => array('dimension'), 'album' => array('filename'));
-        $columns = array_merge($this->fields, array('manual'), $mapped[$this->model] ?? array());
+        $columns = $this->_request_columns(array_merge(array('manual'), $mapped[$this->model] ?? array()));
         if (!in_array($sort[0], $columns) || (isset($sort[1]) && !in_array(strtoupper($sort[1]), array('ASC', 'DESC')))) {
             $sort = in_array($type, array('content', 'essay')) ? array('published_on', 'desc') : array('manual', 'asc');
         }
@@ -263,6 +272,36 @@ class Koken extends DataMapper
         }
     }
 
+    // Keeps a slug the caller supplied, in the form Koken generates (a-z, 0-9 and hyphens).
+    // Returns false when there is none to keep and the slug has to be generated
+    public function _keep_slug()
+    {
+        if (empty($this->slug) || $this->slug === '__generate__') {
+            return false;
+        }
+
+        // Unchanged since it was loaded
+        if (isset($this->stored->slug) && $this->slug === $this->stored->slug) {
+            return true;
+        }
+
+        $this->load->helper(array('url', 'text', 'string'));
+        $slug = is_string($this->slug) ? reduce_multiples(
+            strtolower(url_title(convert_accented_characters($this->slug), 'dash')),
+            '-',
+            true
+        ) : '';
+        $slug = trim(preg_replace('/[^a-z0-9\-]+/', '-', $slug), '-');
+
+        if ($slug === '') {
+            $this->slug = '__generate__';
+            return false;
+        }
+
+        $this->slug = is_numeric($slug) ? "$slug-1" : $slug;
+        return true;
+    }
+
     public function edit_slug()
     {
         if (isset($this->current_slug)) {
@@ -288,8 +327,8 @@ class Koken extends DataMapper
                 $old_slugs = explode(',', trim($this->old_slug, ','));
                 array_unshift($old_slugs, $this->current_slug);
                 $this->old_slug = ',' . implode(',', $old_slugs) . ',';
-                $this->db->query("DELETE FROM {$s->table} WHERE id = '$base.{$this->current_slug}'");
-                $this->db->query("INSERT INTO {$s->table}(id) VALUES ('$base.{$this->slug}')");
+                $this->db->query("DELETE FROM {$s->table} WHERE id = " . $this->db->escape("$base.{$this->current_slug}"));
+                $this->db->query("INSERT INTO {$s->table}(id) VALUES (" . $this->db->escape("$base.{$this->slug}") . ')');
                 return true;
             }
         }

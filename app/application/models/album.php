@@ -25,10 +25,39 @@ class Album extends Koken
         ),
         'slug' => array(
             'rules' => array('slug', 'required')
+        ),
+        'sort' => array(
+            'rules' => array('validate_sort')
         )
     );
 
     public $db_join_prefix;
+
+    // The stored sort as [column, direction]. It is used in SQL, and rows saved before it was
+    // checked are still in the database, so every read goes through here; anything but a known
+    // column and ASC or DESC is the default order
+    public function _get_sort()
+    {
+        if ((int) $this->album_type === 2) {
+            $columns = $this->_request_columns(array('manual'));
+        } else {
+            $c = new Content();
+            $columns = $c->_request_columns(array('manual', 'dimension'));
+        }
+
+        $sort = is_string($this->sort) ? explode(' ', $this->sort) : array();
+
+        if (count($sort) !== 2 || !in_array($sort[0], $columns, true) || !in_array(strtoupper($sort[1]), array('ASC', 'DESC'), true)) {
+            return array('manual', 'ASC');
+        }
+
+        return $sort;
+    }
+
+    public function _validate_sort()
+    {
+        $this->sort = implode(' ', $this->_get_sort());
+    }
 
     public function repair_tree()
     {
@@ -107,7 +136,7 @@ Q;
             return true;
         }
 
-        if (!empty($this->slug) && $this->slug !== '__generate__') {
+        if ($this->_keep_slug()) {
             return true;
         }
 
@@ -436,7 +465,7 @@ Q;
         $to_arr_options = array('auth' => $auth);
 
         // Only known columns reach SQL; anything else leaves the default order
-        if (isset($params['context_order']) && !in_array($params['context_order'], array_merge($this->fields, array('manual')))) {
+        if (isset($params['context_order']) && !in_array($params['context_order'], $this->_request_columns(array('manual')))) {
             unset($params['context_order']);
         }
 
@@ -633,10 +662,10 @@ Q;
         );
 
         // Only known columns reach SQL; anything else leaves the listing's default
-        if (isset($params['order_by']) && !in_array($params['order_by'], array_merge($this->fields, array('manual', 'featured_order, featured_on')))) {
+        if (isset($params['order_by']) && !in_array($params['order_by'], $this->_request_columns(array('manual', 'featured_order, featured_on')))) {
             unset($params['order_by']);
         }
-        if (isset($params['search_filter']) && !in_array($params['search_filter'], array_merge($this->fields, array('tags', 'category')))) {
+        if (isset($params['search_filter']) && !in_array($params['search_filter'], $this->_request_columns(array('tags', 'category')))) {
             unset($params['search_filter']);
         }
 
@@ -1151,7 +1180,7 @@ Q;
         }
 
         $sort = [];
-        list($sort['by'], $sort['direction']) = explode(' ', $data['sort']);
+        list($sort['by'], $sort['direction']) = $this->_get_sort();
 
         $data['sort'] = $sort;
 

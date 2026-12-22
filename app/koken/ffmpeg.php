@@ -36,7 +36,7 @@ class FFmpeg
 
     public function info()
     {
-        exec($this->ffmpeg . " -i \"{$this->path}\" 2>&1", $this->info);
+        exec($this->ffmpeg . ' -i ' . escapeshellarg($this->path) . ' 2>&1', $this->info);
     }
 
     /**

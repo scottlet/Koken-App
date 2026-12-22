@@ -11,7 +11,7 @@
 
         $c = new Content();
         foreach ($c->select('slug')->get_iterated() as $content) {
-            $slugs[] = "('content." . $content->slug . "')";
+            $slugs[] = "(" . $this->db->escape("content.{$content->slug}") . ")";
         }
 
         $slugs = implode(', ', $slugs);

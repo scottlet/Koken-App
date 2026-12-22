@@ -25,6 +25,8 @@ This is a fork of [modufolio/Koken-App](https://github.com/modufolio/Koken-App),
 
 The complete list of changes relative to upstream, with commits and files, is kept in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
 
+1.3.3-sjp.14 also covers what a caller can store or look up. Hidden values such as internal ids can no longer be searched or sorted on. Fields that Koken maintains itself (file name, storage address, ids, counts) are ignored when a client sends them, and only the admin can set a storage address. Slugs and album sort orders are checked when they are saved, and values already in the database are handled safely. File names are quoted in the video and image commands. An unlisted album's share link now shows its photos as any visitor would see them, so an original's address appears only where its download setting allows it.
+
 The admin shows the fork build beside the version, for example "1.3.3 (sjp.14)", under Settings and in the About panel. It comes from `KOKEN_FORK_VERSION` in `app/application/config/koken.php`, which is bumped with each fork tag, and is also returned as `fork_version` by the `/system` API call.
 
 ### HDR (gain-map) images

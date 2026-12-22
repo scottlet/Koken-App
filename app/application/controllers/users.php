@@ -113,10 +113,13 @@ class Users extends Koken_Controller
                         }
                     }
                     // A posted id would make from_array save over that user instead
-                    if (is_object($_POST)) {
-                        unset($_POST->id);
-                    } else {
-                        unset($_POST['id']);
+                    // and Koken issues the internal id and the remember-me token itself
+                    foreach (array('id', 'internal_id', 'remember_me') as $p) {
+                        if (is_object($_POST)) {
+                            unset($_POST->{$p});
+                        } else {
+                            unset($_POST[$p]);
+                        }
                     }
                     $u->from_array($_POST, array(), true);
                     $this->redirect("/users/$u->id");
@@ -198,7 +201,7 @@ class Users extends Koken_Controller
             'limit' => false
         );
         // Only known columns reach SQL; anything else leaves the default order
-        if (isset($params['order_by']) && !in_array($params['order_by'], $c->fields)) {
+        if (isset($params['order_by']) && !in_array($params['order_by'], $c->_request_columns())) {
             unset($params['order_by']);
         }
 

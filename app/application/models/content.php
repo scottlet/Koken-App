@@ -99,7 +99,7 @@ class Content extends Koken
             return true;
         }
 
-        if (!empty($this->old_slug)) {
+        if (!empty($this->old_slug) && $this->_keep_slug()) {
             return true;
         }
 
@@ -159,7 +159,7 @@ class Content extends Koken
         }
 
         if (empty($this->old_slug)) {
-            if (!empty($this->slug) && $this->slug !== '__generate__') {
+            if ($this->_keep_slug()) {
                 $this->old_slug = ',' . $this->slug . ',';
             } elseif (!empty($this->title)) {
                 $this->old_slug = ',' . $slug . ',';
@@ -588,7 +588,7 @@ class Content extends Koken
         Shutter::hook('content.delete', $this->to_array(array('auth' => true)));
 
         $s = new Slug();
-        $this->db->query("DELETE FROM {$s->table} WHERE id = 'content.{$this->slug}'");
+        $this->db->query("DELETE FROM {$s->table} WHERE id = " . $this->db->escape("content.{$this->slug}"));
 
         $this->delete();
     }
@@ -707,8 +707,14 @@ class Content extends Koken
     {
         $path = FCPATH . 'storage' . DIRECTORY_SEPARATOR . 'custom' . DIRECTORY_SEPARATOR . $filename;
 
+        // Only an image that is in the custom folder itself
+        $size = $filename === basename($filename) && is_file($path) ? @getimagesize($path) : false;
+        if (!$size || !$size[0] || !$size[1]) {
+            return false;
+        }
+
         // Fake out compute_cache_size et al to think this is a real image
-        list($this->width, $this->height) = getimagesize($path);
+        list($this->width, $this->height) = $size;
         $this->aspect_ratio = round($this->width/$this->height, 3);
         $this->file_modified_on = filemtime($path);
 
@@ -1615,15 +1621,20 @@ class Content extends Koken
         );
 
         // Only known columns reach SQL; anything else leaves the listing's default
-        if (isset($params['order_by']) && !in_array($params['order_by'], array_merge($this->fields, array('dimension', 'order', 'cover_id', 'favorite_order, favorited_on', 'featured_order, featured_on')))) {
+        $order_columns = $this->_request_columns(array('dimension', 'favorite_order, favorited_on', 'featured_order, featured_on'));
+        if (isset($params['in_album']) && is_object($params['in_album'])) {
+            // Columns of the album's join tables
+            array_push($order_columns, 'order', 'cover_id');
+        }
+        if (isset($params['order_by']) && !in_array($params['order_by'], $order_columns)) {
             unset($params['order_by']);
         }
         foreach (array('after_column', 'before_column') as $column) {
-            if (isset($params[$column]) && !in_array($params[$column], $this->fields)) {
+            if (isset($params[$column]) && !in_array($params[$column], $this->_request_columns())) {
                 unset($params[$column]);
             }
         }
-        if (isset($params['search_filter']) && !in_array($params['search_filter'], array_merge($this->fields, array('tags', 'category')))) {
+        if (isset($params['search_filter']) && !in_array($params['search_filter'], $this->_request_columns(array('tags', 'category')))) {
             unset($params['search_filter']);
         }
 

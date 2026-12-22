@@ -25,7 +25,7 @@ class TreeSorter
             $two = -1;
         }
 
-        return $a[$field] < $b[$field] ? $one : $two;
+        return ($a[$field] ?? null) < ($b[$field] ?? null) ? $one : $two;
     }
 }
 
@@ -45,7 +45,7 @@ class Albums extends Koken_Controller
         $sort = $a->_get_site_order('album');
 
         // Only known columns reach SQL; anything else leaves the default order
-        if (isset($passed_params['order_by']) && !in_array($passed_params['order_by'], array_merge($a->fields, array('manual', 'filename')))) {
+        if (isset($passed_params['order_by']) && !in_array($passed_params['order_by'], $a->_request_columns(array('manual', 'filename')))) {
             unset($passed_params['order_by']);
         }
 
@@ -114,7 +114,7 @@ class Albums extends Koken_Controller
                 'level' => (int) $album->level,
                 'count' => (int) $album->total_count,
                 'featured' => $album->featured == 1,
-                'sort' => $album->sort,
+                'sort' => implode(' ', $album->_get_sort()),
                 'published_on' => (int) $album->published_on,
                 'created_on' => (int) $album->created_on,
                 'modified_on' => (int) $album->modified_on,
@@ -309,7 +309,7 @@ class Albums extends Koken_Controller
                     }
 
                     // Don't allow these fields to be saved generically
-                    $private = array('parent_id', 'left_id', 'right_id');
+                    $private = array('parent_id', 'left_id', 'right_id', 'id', 'level', 'deleted', 'total_count', 'video_count', 'featured_order', 'old_slug', 'modified_on');
 
                     if ($a->exists()) {
                         $private[] = 'album_type';
@@ -420,7 +420,7 @@ class Albums extends Koken_Controller
                                 }
 
                                 $s = new Slug();
-                                $this->db->query("DELETE FROM {$s->table} WHERE id = 'album.{$al->slug}'");
+                                $this->db->query("DELETE FROM {$s->table} WHERE id = " . $this->db->escape("album.{$al->slug}"));
 
                                 Shutter::hook('album.delete', $al->to_array());
 
@@ -745,18 +745,13 @@ class Albums extends Koken_Controller
         }
 
         // Only known columns reach SQL; anything else leaves the album's own order
-        $columns = $album->album_type == 2 ? array_merge($album->fields, array('manual')) : array_merge($c->fields, array('manual', 'dimension', 'order', 'cover_id'));
+        $columns = $album->album_type == 2 ? $album->_request_columns(array('manual')) : $c->_request_columns(array('manual', 'dimension', 'order', 'cover_id'));
         if (isset($params['order_by']) && !in_array($params['order_by'], $columns)) {
             unset($params['order_by']);
         }
 
-        $order = explode(' ', $album->sort);
-
         if (!isset($params['order_by'])) {
-            $params['order_by'] = $order[0];
-            if (count($order) > 1) {
-                $params['order_direction'] = $order[1];
-            }
+            list($params['order_by'], $params['order_direction']) = $album->_get_sort();
         }
 
         if ($album->album_type == 2) {
@@ -796,8 +791,6 @@ class Albums extends Koken_Controller
 
             $params = array_merge($options, $params);
 
-            $params['auth'] = $this->auth || $with_token;
-
             if ($params['covers']) {
                 if ($params['order_by'] === 'manual') {
                     $params['order_by'] = 'cover_id';
@@ -820,6 +813,12 @@ class Albums extends Koken_Controller
                 }
             }
 
+            // A share link's items are rendered as for any anonymous caller; the listing already shows
+            // that caller everything the album may show, and here it can still ask for less
+            if ($with_token && !$this->auth && in_array($params['visibility'], array('public', 'unlisted'), true)) {
+                $c->where('visibility', $params['visibility'] === 'public' ? 0 : 1);
+            }
+
             $final = $c->listing($params);
         }
         $params['include_parent'] = true;
@@ -837,7 +836,7 @@ class Albums extends Koken_Controller
                     ->limit(1)
                     ->get();
 
-            list($params['context_order'], $params['context_order_direction']) = explode(' ', $parent->sort);
+            list($params['context_order'], $params['context_order_direction']) = $parent->_get_sort();
         }
 
         if (isset($final['album']['covers']) && !empty($final['album']['covers']) && isset($final['content'])) {

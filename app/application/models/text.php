@@ -121,7 +121,7 @@ class Text extends Koken
 
     public function _slug($field)
     {
-        if ($this->edit_slug()) {
+        if ($this->edit_slug() || $this->_keep_slug()) {
             return true;
         }
 
@@ -145,10 +145,6 @@ class Text extends Koken
 
         if (is_numeric($slug)) {
             $slug = "$slug-1";
-        }
-
-        if ($this->slug === $slug || (!empty($this->slug) && $this->slug !== '__generate__')) {
-            return;
         }
 
         $s = new Slug();
@@ -215,7 +211,7 @@ class Text extends Koken
         );
 
         // Only known columns reach SQL; anything else leaves the listing's default
-        if (isset($params['order_by']) && !in_array($params['order_by'], array_merge($this->fields, array('featured_order, featured_on')))) {
+        if (isset($params['order_by']) && !in_array($params['order_by'], $this->_request_columns(array('featured_order, featured_on')))) {
             unset($params['order_by']);
         }
 

@@ -106,7 +106,7 @@ class DarkroomImageMagick extends Darkroom
             $cmd = "identify -format '%Q' ";
         }
 
-        $cmd .= $sourcePath;
+        $cmd .= escapeshellarg($sourcePath);
 
         $quality = (int) shell_exec($cmd);
         return $quality;
@@ -117,7 +117,8 @@ class DarkroomImageMagick extends Darkroom
         if ($this->isGmagick && str_starts_with($path, 'https://')) {
             $path = str_replace('https://', 'http://', $path);
         }
-        $path = '"' . $path . '"';
+        $path = escapeshellarg($path);
+        $degrees = (int) $degrees;
         $limits = implode(' ', $this->setupLimitArgs());
         $cmd = "{$this->pathToConvert} $path -rotate $degrees $limits $path";
         shell_exec($cmd);
@@ -163,7 +164,7 @@ class DarkroomImageMagick extends Darkroom
         }
 
         $this->sourceArgs[] = '-depth 8';
-        $this->sourceArgs[] = '"' . $sourcePath . '"';
+        $this->sourceArgs[] = escapeshellarg($sourcePath);
 
         if ($this->sharpening !== false) {
             $sigma = $this->sharpening * 1.3;
@@ -184,7 +185,7 @@ class DarkroomImageMagick extends Darkroom
         $prefix = $this->format ? $this->format . ':' : '';
 
         if ($this->path) {
-            $cmd .= ' ' . $prefix . '"' . $this->path . '"';
+            $cmd .= ' ' . $prefix . escapeshellarg($this->path);
         } else {
             $cmd .= ' ' . $prefix . '-';
         }

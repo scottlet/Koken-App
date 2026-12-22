@@ -11,7 +11,7 @@
 
         $c = new Album();
         foreach ($c->select('slug')->get_iterated() as $content) {
-            $slugs[] = "('album." . $content->slug . "')";
+            $slugs[] = "(" . $this->db->escape("album.{$content->slug}") . ")";
         }
 
         $slugs = implode(', ', $slugs);
