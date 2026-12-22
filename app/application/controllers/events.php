@@ -185,7 +185,7 @@ class Events extends Koken_Controller
 
         // Only a known column reaches SQL; anything else leaves the default
         $columns = new Content();
-        if (!in_array($params['content_column'], $columns->fields)) {
+        if (!in_array($params['content_column'], $columns->_request_columns())) {
             $params['content_column'] = 'published_on';
         }
 
