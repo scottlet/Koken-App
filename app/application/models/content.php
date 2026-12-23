@@ -1925,7 +1925,9 @@ class Content extends Koken
             $data = $this->query($query);
         } else {
             if ($options['order_by'] === 'title') {
-                $q = explode('LIMIT', $this->get_sql());
+                // get_sql() leaves out the relation unless asked: without it an album's covers
+                // (`$album->covers`) became every item in the library
+                $q = explode('LIMIT', $this->get_sql(null, null, true));
                 $query = preg_replace('/SELECT\s(`[^`]+`\.\*)/', "SELECT COALESCE(NULLIF(title, ''), filename) as order_title, $1", $q[0]);
                 $query .= 'ORDER BY order_title ' . $options['order_direction'] . ' LIMIT ' . $q[1];
                 $data = $this->query($query);
